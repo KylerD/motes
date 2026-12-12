@@ -12,7 +12,7 @@ The interface should feel warm, cosy and like a safe place. A distinct Motes log
 
 ## Experience
 
-A painting fills the page immediately. Press Listen once. A few seconds into listening, the place's title and the tagline step back so the picture has the page; they return on pause. Small environmental changes reward occasional attention without demanding it. Four settings offer distinct moods. Daily editions vary place, music, light and weather; each session continues without a fixed endpoint. Music should have harmony, memorable recurring phrases, breathing room and a warm recorded character.
+A painting fills the page immediately. Press Listen once. A few seconds into listening, the place's title and the tagline step back so the picture has the page; they return on pause, and to greet each new place. Small environmental changes reward occasional attention without demanding it. Four settings offer distinct moods. Daily editions vary place, music, light and weather; each session continues without a fixed endpoint. Music should have harmony, memorable recurring phrases, breathing room and a warm recorded character.
 
 The first hour has an arc: eighteen connected arrangements move through six chapters, related keys and upright, felt, electric and mallet sounds. Light and weather develop during listening; occasional distant events reward looking up. The opening theme returns toward the end, then the music continues gently into after hours. Pause holds both clocks; Still holds only the picture. Track skips never advance the environment. A new place begins its environmental hour on arrival and its musical hour after the current song finishes.
 

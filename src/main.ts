@@ -59,7 +59,7 @@ let small:SmallWindow|undefined,smallWindowUsed=false,paintHost:Window=window;
 let previewSeconds:number|undefined;
 let statusTimer:ReturnType<typeof setTimeout>|undefined;
 let styleRequest=0,switchingStyle=false;
-/** Once the music has been audible this long, the caption and tagline step back until it pauses. */
+/** Once the music has been audible this long, the caption and tagline step back, until it pauses or the listener arrives somewhere new. */
 const SETTLE_AFTER_MS=12000;
 let audibleSince:number|undefined;
 const panelIds=['mix','scenes','edition','share'] as const;
@@ -110,6 +110,8 @@ function updateEdition() {
 }
 function visit(day:string,scene?:SceneId) {
   scenePinned=scene!==undefined;current=edition(day,scene);renderer.setEdition(current);audio.setEdition(current.seed,current.scene,current.season);visualTime=0;previewSeconds=undefined;
+  // The new place's words greet the arrival, then step back again.
+  audibleSince=undefined;
   $('new-day').hidden=true;closePanels();updateEdition();repaint();
 }
 for(const id of SCENE_IDS) {

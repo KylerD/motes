@@ -92,12 +92,14 @@ try {
   await sheet('phone-hour.jpg',hour,minutes.length);
   report.phoneJourneys={starts,ends};report.settlesWhileListening=true;report.phoneTrackName=true;
 
-  // Arriving in another place starts that place's journey from its start.
+  // Arriving in another place starts that place's journey from its start, and its words greet the arrival.
   const arriving=await open(narrow,'rain');await listen(arriving);await at(arriving,3000);
-  assert.equal(await anchor(arriving),ends.rain);
+  assert.equal(await anchor(arriving),ends.rain);await settled(arriving);
   await arriving.evaluate(()=>window.__motes.visit('2026-09-18','coast'));
+  assert.equal(await arriving.locator('#experience').getAttribute('data-settled'),'false','the new place\'s words are shown on arrival');
   await arriving.waitForFunction(()=>window.__motes.ready&&window.__motes.rendering.lightingReady);await frames(arriving);
-  assert.equal(await anchor(arriving),starts.coast);await narrow.close();report.arrivalStartsTheJourney=true;
+  assert.equal(await anchor(arriving),starts.coast);await settled(arriving);
+  await narrow.close();report.arrivalStartsTheJourney=true;report.wordsGreetAnArrival=true;
 
   // Reduced motion: no travel, the journey's start for the whole hour, and no fade.
   const calm=await browser.newContext({...phone,reducedMotion:'reduce'});
