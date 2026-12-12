@@ -2,6 +2,8 @@
 // the masters in art/scenes: AVIF and WebP for both tiers, small place thumbnails, link-preview
 // cards, the made page's pictures and app icons. Nothing is encoded from an unfinished master.
 // Run after changing a painting: uv run scripts/finish.py && node scripts/encode-scenes.mjs
+//   node scripts/encode-scenes.mjs [name ...]    only those paintings' AVIF and WebP copies: for a
+//                                                seasonal pair, which no thumbnail or card shows
 import sharp from 'sharp';
 import {existsSync,mkdirSync,readdirSync,statSync} from 'node:fs';
 
@@ -16,7 +18,10 @@ const kb=file=>`${Math.round(statSync(file).size/1024)} KB`;
 const painting=name=>`${finished}/${name}.png`;
 
 // The served look must not drift from the masters, so a missing or stale finish stops the run.
-const names=readdirSync(masters).filter(file=>file.endsWith('.png')).map(file=>file.slice(0,-4));
+const every=readdirSync(masters).filter(file=>file.endsWith('.png')).map(file=>file.slice(0,-4)),named=process.argv.slice(2);
+const unknown=named.filter(name=>!every.includes(name));
+if(unknown.length)throw new Error(`No master in ${masters} is called ${unknown.join(' or ')}`);
+const names=named.length?named:every;
 for(const name of names)for(const tier of TIERS) {
   const file=painting(name+tier);
   if(!existsSync(file)||statSync(file).mtimeMs<statSync(`${masters}/${name}.png`).mtimeMs)
@@ -29,6 +34,7 @@ for(const name of names)for(const tier of TIERS) {
   await sharp(source).webp(WEBP).toFile(`${out}.webp`);
   console.log(`${name}${tier}`.padEnd(42),'avif',kb(`${out}.avif`),'· webp',kb(`${out}.webp`));
 }
+if(named.length)process.exit(0);
 
 mkdirSync(`${scenes}/thumbs`,{recursive:true});
 for(const place of Object.keys(PLACES)) {
