@@ -11,7 +11,8 @@ export interface ActiveEvent {kind:EventKind;progress:number;strength:number}
 export interface SessionPlan {seed:number;mood:Mood;style:'lofi';duration:number;slots:SessionSlot[];events:SessionEvent[]}
 export interface SynthSessionPlan extends Omit<SessionPlan,'style'|'slots'> {style:'synthwave';slots:SessionSlot<SynthArrangement>[]}
 export type MusicSessionPlan=SessionPlan|SynthSessionPlan;
-export interface SessionState {elapsed:number;progress:number;chapter:string;caption:string;dusk:number;warmth:number;weather:number;lamps:number;events:ActiveEvent[]}
+/** `events` are the ones under way now; `planned` is the hour's whole list, for what waits on an event having passed. */
+export interface SessionState {elapsed:number;progress:number;chapter:string;caption:string;dusk:number;warmth:number;weather:number;lamps:number;events:ActiveEvent[];planned:readonly SessionEvent[]}
 
 const chapters=['Arriving','Settling in','The long way home','Room to breathe','Lamplight','Stay a little longer'];
 const voices:KeyVoice[]=['upright','felt','upright','electric','upright','electric','vibes','upright','felt','felt','vibes','felt','electric','upright','vibes','upright','felt','upright'];
@@ -130,7 +131,7 @@ export function sessionAt(plan:MusicSessionPlan,seconds:number):SessionState {
   const weather=plan.mood==='rain'?.88+.38*Math.sin(Math.PI*progress)-.28*dusk+.36*shower
     :plan.mood==='snow'?.7+.62*smooth(progress/.7):.82+.16*Math.sin(Math.PI*progress)-.15*dusk;
   return {elapsed,progress,chapter:elapsed>=plan.duration?'After hours':slot.chapter,caption:captions[plan.mood][chapterIndex],
-    dusk,warmth:Math.sin(Math.PI*progress)*.7,weather,lamps:smooth((progress-.25)/.55),events};
+    dusk,warmth:Math.sin(Math.PI*progress)*.7,weather,lamps:smooth((progress-.25)/.55),events,planned:plan.events};
 }
 
 /** Scene sounds take their randomness from the edition's seed, never from the audio clock. Each sound has its own

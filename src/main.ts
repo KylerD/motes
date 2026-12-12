@@ -59,6 +59,9 @@ let small:SmallWindow|undefined,smallWindowUsed=false,paintHost:Window=window;
 let previewSeconds:number|undefined;
 let statusTimer:ReturnType<typeof setTimeout>|undefined;
 let styleRequest=0,switchingStyle=false;
+/** Once the music has been audible this long, the caption and tagline step back until it pauses. */
+const SETTLE_AFTER_MS=12000;
+let audibleSince:number|undefined;
 const panelIds=['mix','scenes','edition','share'] as const;
 type PanelId=typeof panelIds[number];
 let openPanel:PanelId|null=null;
@@ -140,6 +143,8 @@ function updatePlayer() {
   const playing=audio.playing,track=audio.current,session=audio.session;
   const voice=track.style==='synthwave'?{arpeggio:'Arpeggios & warm pads',pulse:'Pulsing bass',drift:'Drifting pads',lead:'Night-drive melodies'}[track.family??'arpeggio']:{upright:'Upright piano',felt:'Felt piano',electric:'Electric keys',vibes:'Soft mallets'}[track.voice];
   attribute('experience','data-playing',String(playing));
+  if(!playing)audibleSince=undefined;else audibleSince??=performance.now();
+  attribute('experience','data-settled',String(audibleSince!==undefined&&performance.now()-audibleSince>=SETTLE_AFTER_MS));
   $<HTMLButtonElement>('listen').disabled=starting;
   attribute('listen','aria-pressed',String(playing));attribute('listen','aria-label',playing?'Pause music':'Listen to music');
   attribute('listen-path','d',playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
@@ -149,7 +154,9 @@ function updatePlayer() {
     set(button.querySelector('path')!,'d',playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
   }
   text('listen-label',starting?'Tuning in…':playing?'Pause':listened?'Resume':'Listen');
-  text('track-title',track.title);
+  // A phone shows only the name; what follows the interpunct stays in the text for assistive technology.
+  const [name]=track.title.split(' · ');
+  text('track-name',name);text('track-variation',track.title.slice(name.length));attribute('track-title','title',track.title);
   text('track-detail',switchingStyle?'Tuning into your music…':starting?(track.style==='synthwave'?'Warming up the synths…':'Preparing the piano…'):!listened?'An hour, unfolding here':`${voice} · ${session.chapter}`);
   attribute('track-detail','title',`${voice} · ${session.chapter}${preferences.mode==='ambient'?' · Without drums':''}`);
   const environment=previewSeconds===undefined?audio.environment:sessionAt(createSession(current.seed,current.scene,'lofi',current.season),previewSeconds);
@@ -264,7 +271,9 @@ $<HTMLSelectElement>('music-style').addEventListener('change',async e=>{
   } finally {if(request===styleRequest){switchingStyle=false;updatePlayer();}}
 });
 function setMotion(on:boolean){renderer.motion=on;$('motion').setAttribute('aria-pressed',String(on));$('motion-label').textContent=on?'On':'Still';last=performance.now();repaint();}
-setMotion(!reduced.matches);$('motion').addEventListener('click',()=>setMotion(!renderer.motion));reduced.addEventListener('change',()=>setMotion(!reduced.matches));
+/** A reduced-motion preference starts the scene still, and keeps a narrow view's frame from travelling. */
+function followMotionPreference(){renderer.travels=!reduced.matches;setMotion(!reduced.matches);}
+followMotionPreference();$('motion').addEventListener('click',()=>setMotion(!renderer.motion));reduced.addEventListener('change',followMotionPreference);
 canvas.addEventListener('pointerup',e=>{const box=canvas.getBoundingClientRect();renderer.ripple(e.clientX-box.left,e.clientY-box.top,visualTime);});
 $('retry-art').addEventListener('click',()=>{renderer.retry();repaint();});
 canvas.addEventListener('contextlost',e=>{e.preventDefault();say('The picture is taking a moment. Your music will keep playing.',true);});

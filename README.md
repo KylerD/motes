@@ -43,6 +43,8 @@ The same date and place reproduce the same starting edition. An open session rec
 
 Listening gradually deepens the light, changes the weather and warms windows. A train briefly visits the snowy station, a small boat crosses the bay, birds and butterflies pass through the meadow, and a shower passes over the city. These moments belong to the hour rather than repeating every few seconds. A separate clock counts actual listening time: Pause holds it, Next changes only the music, and Still freezes only the picture. The clock continues during normal background listening and starts fresh on arrival in another edition, while the current song finishes naturally. After the hour, the scene stays in its evening state.
 
+A phone or a portrait tablet shows about a quarter of each painting's width. There the frame also travels once across the painting on that clock, too slowly to see, from the view on arrival to the warmth by the settled evening: the stone lantern in the meadow, the cafe window at the station once the evening train has gone, the armchair on the coast once the sun has. Wider screens keep one framing. The words over the picture (the place's title and subtitle, and the tagline) step back a few seconds into listening and return on pause.
+
 From 24 to 31 October, by the local date, every place is a **Halloween edition** with its own pair of authored paintings: an arrival with unlit jack-o'-lanterns and autumn colour, and an evening where they glow and a harvest moon rises with bats. They are composition-matched edits of the place's paintings, so masks, water and crops line up, and the usual lighting arc carries the place from one to the other; only the visited place's pair loads. The words turn seasonal after half an hour, with "Happy Halloween." on the 31st. The music opens and closes the hour in minor with a written Halloween motif, a creeping figure in both styles, and adds vibes and one more minor song; after hours returns to ordinary themes. Everything else about the edition (place, seed, weather) is what that date would otherwise be, and ordinary days compose exactly as before: `tests/halloween.test.ts` pins their fingerprints.
 
 From 19 to 31 December, Last light station keeps **midwinter**: its own authored pair, in which someone at the café has hung a paper chain of old railway tickets in the window and left a brown-paper parcel on the ledge beside the cup, tied with the blanket's wool. Nothing else in either painting differs from an ordinary day. A place is in season only when it has that season's paintings, so the other three places are untouched, and the station's words, weather and music are the date's own: `tests/midwinter.test.ts` pins both.
@@ -75,6 +77,7 @@ The scene paints at a steady 30 frames a second, 60 during crossfades and ripple
 | --- | --- |
 | `src/scenes/edition.ts` | Scene catalogue, validated local dates, deterministic daily atmosphere, the Halloween and midwinter seasons, their paintings and Halloween's words |
 | `src/scenes/renderer.ts` | Paintings, water, light, weather, small events, transitions and ripples |
+| `src/scenes/cover.ts`, `src/scenes/framing.ts` | Cover crops, and each place's frame journey across its painting on narrow views |
 | `src/scenes/frame-budget.ts` | Steady, smooth and still frame rates |
 | `src/scenes/small-window.ts` | The small window (Document Picture-in-Picture): moves the scene's canvas in and back, with its Listen button |
 | `src/scenes/painting-source.ts` | Painting names, the base and full tiers, the upgrade rule and the AVIF → WebP fallback |
@@ -112,6 +115,7 @@ node scripts/verify-synthwave.mjs
 node scripts/verify-synthwave-sound.mjs
 node scripts/verify-sessions.mjs
 node scripts/verify-small-window.mjs
+node scripts/verify-framing.mjs [directory]
 node scripts/verify-clip.mjs
 node scripts/render-clip.mjs [day] [place] [style]
 node scripts/render-music-preview.mjs [seconds] [out.wav] [seed] [place] [index] [style] [--headphones] [--scene-only] [--no-spots]
@@ -121,6 +125,8 @@ node scripts/encode-ambience.mjs
 `encode-ambience.mjs` rebuilds the scene recordings in `public/audio/ambience/` from their CC0 sources (downloaded once into `.cache/ambience/` and checked by hash). `verify-mix.mjs lofi rain` measures one place while calibrating.
 
 The two clip scripts need installed Chrome and ffmpeg/ffprobe on the PATH; clips land in `captures/clips/`.
+
+`verify-framing.mjs` checks the travelling frame on a phone and a portrait tablet, fixed framing on wide views, reduced motion, Still, and the caption and tagline stepping back while listening. It also lays out two sheets for judging a retuned journey by eye, in the directory it is given (`captures-framing/` by default): `phone-hour.jpg`, each place on a phone at minutes 0, 17, 33 and 50, and `phone-settled-before-after.jpg`. The journeys' numbers are in `src/scenes/framing.ts`.
 
 `npm run score` scores a change against the gates in [GOAL.md](GOAL.md): CPU in both music styles against a YouTube lofi stream (and again in a 2560×1440 window, where the full painting tier is drawn), first load on a slow phone, accessibility and link previews. `npm run score -- --full` also runs every check above. The CPU gate opens visible Chrome windows; installed Chrome is preferred. `--day 2026-10-31` measures CPU on another edition's day, and `--evening` holds the picture at its settled evening, so `npm run score -- --day 2026-10-31 --evening` prices the Halloween edition at its heaviest.
 

@@ -1,7 +1,8 @@
 import { SCENES, arrivalImage, eveningImage, type Edition, type Point, type SceneId } from './edition';
 import type {SessionState} from '../session/session';
 import {drawSessionEffects} from './session-effects';
-import {coverLayout} from './cover';
+import {coverLayout,coverShown} from './cover';
+import {frameAnchor} from './framing';
 import {meadowLightAt} from './meadow-light';
 import {SceneLight,sceneLightAt} from './scene-light';
 import {loadPainting,tierDevice,wantsFullTier} from './painting-source';
@@ -22,7 +23,7 @@ export class SceneRenderer {
   private width = 1; private height = 1; private ratio = 1;
   private iw = 1; private ih = 1; private ox = 0; private oy = 0;
   private ripples: Ripple[] = [];
-  private journey?:SessionState;
+  private environment?:SessionState;
   /** One evening painting per place: the current edition's, which a season may change. */
   private evenings=new Map<SceneId,{source:string;image:HTMLImageElement}>();
   private eveningFailures=new Set<string>();
@@ -37,6 +38,8 @@ export class SceneRenderer {
   private drawn?:string;
   private painted=false;
   motion = true;
+  /** Off for a reduced-motion preference: a narrow view then rests at the end of its frame's journey (framing.ts). */
+  travels = true;
   /** A clip renders at a fixed size instead of measuring the page. */
   private size?:{width:number;height:number;ratio:number};
   private pan?:number;
@@ -65,7 +68,7 @@ export class SceneRenderer {
   get failed() { return this.failures.has(arrivalImage(this.edition))||this.lightingFailed; }
   /** Crossfades and ripples deserve smoother frames than the steady scene. */
   get smooth() { return !!this.previous||this.ripples.length>0; }
-  get diagnostics() { return { images:this.images.size,eveningImages:this.evenings.size,composites:this.sceneLight?1:0, glows:this.glows.size, ripples:this.ripples.length,session:this.journey,lightingReady:!!this.sceneLight,lightingFailed:this.lightingFailed,bitmap:[this.canvas.width,this.canvas.height],box:[this.width,this.height],ratio:this.ratio,tier:this.full?.ready?'full':'base',fullImages:this.full?.images.length??0,paintingWidth:this.shownWidth }; }
+  get diagnostics() { return { images:this.images.size,eveningImages:this.evenings.size,composites:this.sceneLight?1:0, glows:this.glows.size, ripples:this.ripples.length,session:this.environment,lightingReady:!!this.sceneLight,lightingFailed:this.lightingFailed,bitmap:[this.canvas.width,this.canvas.height],box:[this.width,this.height],ratio:this.ratio,tier:this.full?.ready?'full':'base',fullImages:this.full?.images.length??0,paintingWidth:this.shownWidth }; }
   /** Keeps the frame on screen, at screen size, to crossfade from. */
   private hold():void {
     this.previous = document.createElement('canvas');
@@ -76,7 +79,7 @@ export class SceneRenderer {
   setEdition(next: Edition): void {
     if(this.ready && this.motion) this.hold();
     this.sceneLight?.dispose();this.sceneLight=undefined;this.releaseFull();this.shownWidth=0;
-    this.changedAt = 0; this.edition = next; this.ripples = []; this.journey=undefined;this.drawn=undefined;this.load(next.scene); this.layout();
+    this.changedAt = 0; this.edition = next; this.ripples = []; this.environment=undefined;this.drawn=undefined;this.load(next.scene); this.layout(); this.considerFull();
   }
   retry(): void {
     if(this.lightingFailed){this.evenings.delete(this.edition.scene);this.eveningFailures.delete(eveningImage(this.edition));this.loadEvening(this.edition.scene);}
@@ -153,7 +156,7 @@ export class SceneRenderer {
     this.width = width; this.height = height; this.ratio = ratio;
     // Assigning canvas.width clears the bitmap even when unchanged, so only a real change touches it.
     if(!sameBitmap) { this.canvas.width = bitmapWidth; this.canvas.height = bitmapHeight; this.previous = null; }
-    this.layout();
+    this.layout();this.considerFull();
   }
   /** The bitmap must never be shown through a box of another shape; a stale size squashes the painting. A clip's detached canvas has no box. */
   private fits(): boolean {
@@ -161,8 +164,8 @@ export class SceneRenderer {
   }
   private layout(): void {
     const image = this.arrival, aspect = image?.naturalWidth ? image.naturalWidth/image.naturalHeight : 16/9;
-    ({iw:this.iw,ih:this.ih,ox:this.ox,oy:this.oy}=coverLayout(this.width,this.height,aspect,this.pan??SCENES[this.edition.scene].anchor));
-    this.considerFull();
+    const anchor = this.pan ?? frameAnchor(this.edition.scene,coverShown(this.width,this.height,aspect),this.environment?.elapsed??0,this.environment?.planned??[],this.travels);
+    ({iw:this.iw,ih:this.ih,ox:this.ox,oy:this.oy}=coverLayout(this.width,this.height,aspect,anchor));
   }
   point(u:number,v:number) { return { x:this.ox+u*this.iw, y:this.oy+v*this.ih }; }
   /** Moves a cover crop across the painting (0 left edge, 1 right edge); undefined restores the place's own framing. */
@@ -193,15 +196,17 @@ export class SceneRenderer {
   }
   draw(time:number,now=performance.now(),session?:SessionState):void {
     if(!this.fits())this.resize();
-    if(session&&(!this.journey||this.motion))this.journey=session;
+    if(session&&(!this.environment||this.motion))this.environment=session;
+    // A narrow view's frame follows the listening time just taken, so Still holds it with the light.
+    this.layout();
     if(!this.motion) {
-      const shown=[this.edition.scene,this.edition.seed,time,this.journey?.elapsed,this.ready,this.failed,!!this.sceneLight,!!this.full?.ready,this.width,this.height,this.ratio].join('|');
+      const shown=[this.edition.scene,this.edition.seed,time,this.environment?.elapsed,this.ready,this.failed,!!this.sceneLight,!!this.full?.ready,this.width,this.height,this.ratio,this.ox].join('|');
       if(shown===this.drawn)return;
       this.drawn=shown;
     } else this.drawn=undefined;
     const ctx=this.ctx,{scene,warmth,seed}=this.edition,image=this.arrival;
-    const intensity=this.edition.intensity*(this.journey?.weather??1);
-    const painting=image&&this.ready?this.sceneLight?.frame(this.journey?.elapsed??0)??image:undefined;
+    const intensity=this.edition.intensity*(this.environment?.weather??1);
+    const painting=image&&this.ready?this.sceneLight?.frame(this.environment?.elapsed??0)??image:undefined;
     const [pw,ph]=painting instanceof HTMLImageElement?[painting.naturalWidth,painting.naturalHeight]:[painting?.width??0,painting?.height??0];
     // A change of tier is crossfaded from the last frame, as a change of place is.
     if(pw&&this.shownWidth&&pw!==this.shownWidth&&this.motion&&!this.previous)this.hold();
@@ -228,16 +233,16 @@ export class SceneRenderer {
         ctx.globalAlpha=.035+warmth*.035+Math.sin(time*.012+seed%13)*.018;ctx.fillRect(0,0,this.width,this.height);
       }
       ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-      if(this.journey) {
+      if(this.environment) {
         const space={width:this.width,height:this.height,iw:this.iw,point:(u:number,v:number)=>this.point(u,v)};
-        drawSessionEffects(ctx,scene,this.journey,time,space,!!this.sceneLight);
+        drawSessionEffects(ctx,scene,this.environment,time,space,!!this.sceneLight);
       }
       this.lights(time);
     }
     if(scene==='rain')this.rain(time,intensity);
     if(scene==='snow')this.snow(time,intensity);
     if(scene==='meadow')this.meadow(time);
-    if(!this.journey&&(scene==='coast'||scene==='meadow'))this.birds(time);
+    if(!this.environment&&(scene==='coast'||scene==='meadow'))this.birds(time);
     if(scene==='coast'||scene==='snow')this.steam(time);
     if(this.previous) {
       if(!this.motion) this.previous=null;
@@ -251,7 +256,7 @@ export class SceneRenderer {
   }
   private water(time:number,intensity:number):void {
     const ctx=this.ctx,{scene,seed}=this.edition;
-    const evening=sceneLightAt(scene,this.journey?.elapsed??0).water;
+    const evening=sceneLightAt(scene,this.environment?.elapsed??0).water;
     ctx.lineWidth=.6;ctx.strokeStyle=scene==='rain'?'#bcecff':`rgb(${Math.round(255-54*evening)},${Math.round(227-4*evening)},${Math.round(174+72*evening)})`;
     if(scene==='rain')for(let i=0;i<30*intensity;i++) {
       const p=this.point(.2+noise(seed+i)*.57,.66+noise(i+82)*.34),age=(time*.39+noise(i+21))%1;
@@ -283,14 +288,14 @@ export class SceneRenderer {
   }
   private meadow(time:number):void {
     const ctx=this.ctx,{seed,intensity}=this.edition;ctx.save();ctx.globalCompositeOperation='screen';
-    const daylight=1-meadowLightAt(this.journey?.elapsed??0).clearing;
+    const daylight=1-meadowLightAt(this.environment?.elapsed??0).clearing;
     for(let i=0;i<32*intensity;i++) {
       const x=((noise(seed+i)+time*.002)%1)*this.width+Math.sin(time*.21+i)*15,y=noise(i+80)*this.height+Math.sin(time*.16+i)*12;
       const size=1+noise(i+170)*3;ctx.globalAlpha=(.18+Math.pow(Math.max(0,Math.sin(time*.3+i)),2)*.4)*daylight;
       ctx.drawImage(this.glow('#ffe7a0'),x-size,y-size,size*2,size*2);
     }
     ctx.globalCompositeOperation='source-over';
-    for(let i=0;i<(this.journey?0:4);i++) {
+    for(let i=0;i<(this.environment?0:4);i++) {
       const p=this.point(.27+noise(i+seed)*.46+Math.sin(time*.055+i)*.035,.51+noise(i+84)*.25+Math.cos(time*.08+i)*.025),wing=.2+Math.abs(Math.sin(time*3+i))*.8;
       ctx.globalAlpha=.7;ctx.fillStyle=i%2?'#fff1ac':'#ffd788';
       for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(p.x+side*2*wing,p.y,2.5*wing,2.2,-side*.4,0,TAU);ctx.fill();}
@@ -308,7 +313,7 @@ export class SceneRenderer {
   }
   private lights(time:number):void {
     const ctx=this.ctx,scene=this.edition.scene;ctx.save();ctx.globalCompositeOperation='screen';
-    const lamps=sceneLightAt(scene,this.journey?.elapsed??0).lamps;
+    const lamps=sceneLightAt(scene,this.environment?.elapsed??0).lamps;
     const spots:Record<SceneId,readonly Point[]>={rain:[[.312,.321]],meadow:[],snow:[[.208,.326],[.341,.375]],coast:[[.061,.452],[.451,.72]]};
     for(const [u,v] of spots[scene]) {
       const p=this.point(u,v),size=this.iw*(scene==='meadow'?.014:.033);

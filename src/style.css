@@ -35,6 +35,9 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;strok
 .scene-caption{position:absolute;z-index:2;left:calc(var(--inset) + 5px);right:var(--inset);bottom:156px;pointer-events:none;text-shadow:0 2px 20px #171712d9}
 .scene-caption h2{font:400 clamp(38px,3.5vw,54px)/1.08 var(--serif);letter-spacing:-.025em;margin:0 0 9px;text-wrap:balance}
 .scene-caption p{margin:0;font-size:14px;color:var(--cream)}
+/* Once someone is listening the words step back, and return on pause. One fade each way; hidden words are not announced. */
+.scene-caption,.identity p{transition:opacity 1s ease,visibility 0s}
+[data-settled=true] :is(.scene-caption,.identity p){opacity:0;visibility:hidden;transition:opacity 1s ease,visibility 0s 1s}
 
 /* The radio is one readable surface, with room around each action. */
 .player{position:absolute;z-index:3;bottom:24px;inset-inline:var(--inset);pointer-events:none}
@@ -155,7 +158,7 @@ input[type=date]{display:block;width:100%;min-height:48px;background:#fff9ef;col
 @media(max-width:700px){
  :root{--inset:18px}#experience{min-height:480px}.masthead{padding-top:22px;gap:12px}.brand-logo{width:158px}.identity p{font-size:10px;margin-top:8px}
  .header-actions{gap:6px;padding-top:0}
- #edition-label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #edition-label,#track-variation{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  #edition-short-label{display:inline}#edition-toggle{padding-inline:10px;gap:6px;font-size:11px}#edition-toggle svg{width:15px;height:15px}
  #fullscreen,#small-window-toggle,#quiet span,#share-toggle span{display:none}#quiet,#share-toggle{width:42px;padding:10px}
  .scene-caption{left:22px;right:22px;bottom:207px}.scene-caption h2{font-size:38px}.scene-caption p{font-size:13px;max-width:32ch}
