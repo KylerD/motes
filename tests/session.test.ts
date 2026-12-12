@@ -41,6 +41,12 @@ describe('an hour in a scene',()=>{
     expect(sessionAt(plan,train.start-1).events.some(e=>e.kind==='train')).toBe(false);
     expect(plan.events.reduce((sum,e)=>sum+e.duration,0)).toBeLessThan(720);
   });
+  it('carries the hour\'s planned events at every moment, in either music style',()=>{
+    const plan=createSession(7,'snow'),synthwave=createSession(7,'snow','synthwave');
+    expect(sessionAt(plan,0).planned).toBe(plan.events);
+    expect(sessionAt(plan,7200).planned).toBe(plan.events);
+    expect(sessionAt(synthwave,1800).planned).toEqual(plan.events);
+  });
   it('preserves the shared groove and playable scores through every instrumental change',()=>{
     for(const mood of ['rain','meadow','snow','coast'] as Mood[]){
       const plan=createSession(913,mood);

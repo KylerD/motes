@@ -1,7 +1,8 @@
 import { SCENES, arrivalImage, eveningImage, type Edition, type Point, type SceneId } from './edition';
 import type {SessionState} from '../session/session';
 import {drawSessionEffects} from './session-effects';
-import {coverLayout} from './cover';
+import {coverLayout,coverShown} from './cover';
+import {frameAnchor} from './framing';
 import {meadowLightAt} from './meadow-light';
 import {SceneLight,sceneLightAt} from './scene-light';
 import {loadPainting,tierDevice,wantsFullTier} from './painting-source';
@@ -37,6 +38,8 @@ export class SceneRenderer {
   private drawn?:string;
   private painted=false;
   motion = true;
+  /** Off for a reduced-motion preference: a narrow view then rests at the end of its frame's journey (framing.ts). */
+  travels = true;
   /** A clip renders at a fixed size instead of measuring the page. */
   private size?:{width:number;height:number;ratio:number};
   private pan?:number;
@@ -161,7 +164,8 @@ export class SceneRenderer {
   }
   private layout(): void {
     const image = this.arrival, aspect = image?.naturalWidth ? image.naturalWidth/image.naturalHeight : 16/9;
-    ({iw:this.iw,ih:this.ih,ox:this.ox,oy:this.oy}=coverLayout(this.width,this.height,aspect,this.pan??SCENES[this.edition.scene].anchor));
+    const anchor = this.pan ?? frameAnchor(this.edition.scene,coverShown(this.width,this.height,aspect),this.environment?.elapsed??0,this.environment?.planned??[],this.travels);
+    ({iw:this.iw,ih:this.ih,ox:this.ox,oy:this.oy}=coverLayout(this.width,this.height,aspect,anchor));
   }
   point(u:number,v:number) { return { x:this.ox+u*this.iw, y:this.oy+v*this.ih }; }
   /** Moves a cover crop across the painting (0 left edge, 1 right edge); undefined restores the place's own framing. */
@@ -193,8 +197,10 @@ export class SceneRenderer {
   draw(time:number,now=performance.now(),session?:SessionState):void {
     if(!this.fits())this.resize();
     if(session&&(!this.environment||this.motion))this.environment=session;
+    // A narrow view's frame follows the listening time just taken, so Still holds it with the light.
+    this.layout();
     if(!this.motion) {
-      const shown=[this.edition.scene,this.edition.seed,time,this.environment?.elapsed,this.ready,this.failed,!!this.sceneLight,!!this.full?.ready,this.width,this.height,this.ratio].join('|');
+      const shown=[this.edition.scene,this.edition.seed,time,this.environment?.elapsed,this.ready,this.failed,!!this.sceneLight,!!this.full?.ready,this.width,this.height,this.ratio,this.ox].join('|');
       if(shown===this.drawn)return;
       this.drawn=shown;
     } else this.drawn=undefined;

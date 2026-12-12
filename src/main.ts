@@ -264,7 +264,9 @@ $<HTMLSelectElement>('music-style').addEventListener('change',async e=>{
   } finally {if(request===styleRequest){switchingStyle=false;updatePlayer();}}
 });
 function setMotion(on:boolean){renderer.motion=on;$('motion').setAttribute('aria-pressed',String(on));$('motion-label').textContent=on?'On':'Still';last=performance.now();repaint();}
-setMotion(!reduced.matches);$('motion').addEventListener('click',()=>setMotion(!renderer.motion));reduced.addEventListener('change',()=>setMotion(!reduced.matches));
+/** A reduced-motion preference starts the scene still, and keeps a narrow view's frame from travelling. */
+function followMotionPreference(){renderer.travels=!reduced.matches;setMotion(!reduced.matches);}
+followMotionPreference();$('motion').addEventListener('click',()=>setMotion(!renderer.motion));reduced.addEventListener('change',followMotionPreference);
 canvas.addEventListener('pointerup',e=>{const box=canvas.getBoundingClientRect();renderer.ripple(e.clientX-box.left,e.clientY-box.top,visualTime);});
 $('retry-art').addEventListener('click',()=>{renderer.retry();repaint();});
 canvas.addEventListener('contextlost',e=>{e.preventDefault();say('The picture is taking a moment. Your music will keep playing.',true);});
