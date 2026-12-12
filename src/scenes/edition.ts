@@ -1,8 +1,9 @@
 export const SCENE_IDS = ['rain', 'meadow', 'snow', 'coast'] as const;
 export type SceneId = typeof SCENE_IDS[number];
 export type Point = readonly [number, number];
-export interface Scene {
-  name: string; slug: string; title: string; subtitle: string; image: string; eveningImage: string; halloween?: { image: string; eveningImage: string }; anchor: number;
+interface Paintings { image: string; eveningImage: string }
+export interface Scene extends Paintings {
+  name: string; slug: string; title: string; subtitle: string; halloween?: Paintings; midwinter?: Paintings; anchor: number;
   color: string; water: readonly Point[]; weather: string;
 }
 export const SCENES: Record<SceneId, Scene> = {
@@ -10,7 +11,7 @@ export const SCENES: Record<SceneId, Scene> = {
     water: [[.16,.82],[.23,.745],[.41,.657],[.52,.625],[.66,.667],[.774,.706],[.717,.813],[.651,.944],[.45,.98],[.253,.915]] },
   meadow: { name: 'Golden hour', slug: 'golden-hour', title: 'Nowhere else to be.', subtitle: 'A little longer in the afternoon.', image: '/scenes/golden-hour', eveningImage: '/scenes/golden-hour-dusk', halloween: { image: '/scenes/golden-hour-halloween', eveningImage: '/scenes/golden-hour-halloween-evening' }, anchor: .60, color: '#173d3d', weather: 'A breeze through the meadow',
     water: [[.29,.81],[.40,.74],[.48,.71],[.51,.67],[.61,.65],[.77,.71],[.88,.73],[.84,.87],[.70,1],[.48,.98],[.39,.94]] },
-  snow: { name: 'Last light station', slug: 'last-light-station', title: 'Let the snow fall.', subtitle: 'Somewhere warm, along the way.', image: '/scenes/last-light-station', eveningImage: '/scenes/last-light-station-night', halloween: { image: '/scenes/last-light-station-halloween', eveningImage: '/scenes/last-light-station-halloween-evening' }, anchor: .43, color: '#151c37', weather: 'Snow in the mountains', water: [] },
+  snow: { name: 'Last light station', slug: 'last-light-station', title: 'Let the snow fall.', subtitle: 'Somewhere warm, along the way.', image: '/scenes/last-light-station', eveningImage: '/scenes/last-light-station-night', halloween: { image: '/scenes/last-light-station-halloween', eveningImage: '/scenes/last-light-station-halloween-evening' }, midwinter: { image: '/scenes/last-light-station-midwinter', eveningImage: '/scenes/last-light-station-midwinter-evening' }, anchor: .43, color: '#151c37', weather: 'Snow in the mountains', water: [] },
   coast: { name: 'The last chapter', slug: 'the-last-chapter', title: 'One more chapter.', subtitle: 'An evening with nowhere to go.', image: '/scenes/the-last-chapter', eveningImage: '/scenes/the-last-chapter-night', halloween: { image: '/scenes/the-last-chapter-halloween', eveningImage: '/scenes/the-last-chapter-halloween-evening' }, anchor: .56, color: '#152d40', weather: 'Waves below the window',
     water: [[.39,.353],[.728,.343],[.683,.428],[.749,.454],[.772,.49],[.884,.544],[.87,.725],[.758,.83],[.73,.763],[.683,.71],[.625,.687],[.59,.636],[.541,.612],[.495,.566],[.469,.498],[.44,.44]] },
 };
@@ -38,10 +39,14 @@ export function sceneFromPath(path: string): SceneId | undefined {
   const slug = /^\/places\/([a-z-]+)\/?$/.exec(path)?.[1];
   return SCENE_IDS.find(id => SCENES[id].slug === slug);
 }
-export type Season = 'halloween';
-/** Halloween runs from 24 to 31 October, by the viewer's local date, every year. */
+export type Season = 'halloween' | 'midwinter';
+/** Halloween runs from 24 to 31 October and midwinter from 19 to 31 December, by the viewer's local date, every year. */
 export function seasonOf(day: string): Season | undefined {
-  return validDay(day) && day.slice(5,7) === '10' && Number(day.slice(8)) >= 24 ? 'halloween' : undefined;
+  if (!validDay(day)) return undefined;
+  const month = day.slice(5,7), date = Number(day.slice(8));
+  if (month === '10' && date >= 24) return 'halloween';
+  if (month === '12' && date >= 19) return 'midwinter';
+  return undefined;
 }
 const HALLOWEEN: Record<SceneId,{light:string;caption:string;subtitle:string}> = {
   rain: { light: 'Pumpkins on the rooftop', caption: 'Pumpkin light above the city', subtitle: 'A quiet Halloween above the rain.' },
@@ -64,13 +69,15 @@ export function edition(day = localDay(), scene?: SceneId): Edition {
   };
   // The light is drawn either way, so a season changes no other draw.
   const light = lights[place][Math.floor(rng()*3)], season = seasonOf(safeDay);
-  return season ? { day: safeDay, scene: place, seed, intensity, wind, warmth, light: HALLOWEEN[place].light, season }
-    : { day: safeDay, scene: place, seed, intensity, wind, warmth, light };
+  const draws = { day: safeDay, scene: place, seed, intensity, wind, warmth };
+  // A place is in season only when it has that season's paintings: midwinter is the station's alone.
+  if (!season || !SCENES[place][season]) return { ...draws, light };
+  return { ...draws, light: season === 'halloween' ? HALLOWEEN[place].light : light, season };
 }
-/** A season can bring its own authored pair of paintings; a place without one keeps its usual pair. */
-function paintings(edition: Pick<Edition,'scene'|'season'>): { image: string; eveningImage: string } {
+/** A season brings its own authored pair of paintings; a place without one keeps its usual pair. */
+function paintings(edition: Pick<Edition,'scene'|'season'>): Paintings {
   const scene = SCENES[edition.scene];
-  return edition.season === 'halloween' && scene.halloween ? scene.halloween : scene;
+  return (edition.season && scene[edition.season]) ?? scene;
 }
 export const arrivalImage = (edition: Pick<Edition,'scene'|'season'>) => paintings(edition).image;
 export const eveningImage = (edition: Pick<Edition,'scene'|'season'>) => paintings(edition).eveningImage;

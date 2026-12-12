@@ -1,0 +1,101 @@
+{
+  "prompt": "[ticket chain]\nUse case: lighting edit of an existing painting.\nAsset type: a precisely composition-matched arrival lighting state of an existing ambient video-game scene. It will be slowly composited under the edit target, so geometric registration is critical.\nInput images: last-light-station-midwinter-evening.png is the EDIT TARGET, not a loose reference. last-light-station.png is a LIGHTING REFERENCE ONLY: match its time of day, light direction, sky and colour temperature (pink alpenglow on the peaks, a soft twilight sky, gentle warm windows). Original canvas is 1672 by 941 pixels. Keep the edit target's full framing, aspect ratio, view, perspective, object scale and positions exactly.\n\nPrimary request: relight the edit target into the lighting of the reference. Keep every object of the edit target exactly where and as it is, including the café window and everything inside it, the clock, pillars, lamps, bench, blanket, suitcase, railway, fence, village, viaduct and lake, and the two midwinter additions with exactly their shapes: the paper chain of old railway tickets hanging inside the café window (every link stays the same link, in the same place and colour, the loose end hanging at the right exactly as it is) and the brown-paper parcel tied with red and cream wool on the suitcase (same folds, same knot). At this earlier hour the café is already lit and warm, as in the reference, and the platform takes the reference's cooler dusk light, so the parcel is lit a little more coolly from the sky and still catches the wall lantern.\n\nStyle: retain the painterly, richly textured, cosy video-game illustration.\nStrict constraints: lighting edit only; identical camera and composition to the edit target; do not crop, zoom, move edges, add or remove objects, or change any silhouette. No falling snow, steam, particles, text, watermark or UI. Deliver one complete landscape image at the same size.\n\n[parcel]\nUse case: seasonal edit of an existing painting.\nAsset type: a precisely composition-matched midwinter state of an existing ambient video-game scene. It will be slowly composited directly over the original painting, so geometric registration is critical.\nInput image: last-light-station-night.png is the EDIT TARGET, not a loose reference. Original canvas is 1672 by 941 pixels, approximately 16:9 landscape. Keep the same full image framing, aspect ratio, view, perspective, object scale and positions.\n\nPreserve the original illustration, composition and every landmark contour as closely as possible: the café window and everything inside it, the cup and saucer on the outer ledge exactly as they are, the pinned notice on the wall plank, the hanging clock, the wooden pillars and platform roof, the platform lamps, the bench with the patterned blanket, the suitcase with its handle exactly as it is and with nothing on it, the potted evergreen, the curving railway and its fence, the village, viaduct, lake lights, snowy trees and blue mountains. Do not redraw or reinterpret their shapes.\n\nThis is the whole of the change. Add exactly one thing, painted in the same hand-painted style, brushwork and palette so it looks like it was always part of the picture:\n- One small parcel wrapped in plain brown paper, standing on the café's outer window ledge: the wide wooden serving ledge that the cup and saucer sit on. It stands a little to the RIGHT of the cup, between the cup and the right-hand end of the ledge, as if someone at the café has left it out to be collected. It is small: about as wide as the cup and saucer together and a little lower than the cup is tall. It is tied crosswise with thick wool in the blanket's own deep red and cream, finished in a simple bow on top. It sits flat on the ledge with a believable contact shadow, warmed by the café window behind it and the wall lantern above. It does not touch or overlap the cup, the saucer or the pinned notice.\n\nAn earlier version put the parcel on the suitcase. It hid the suitcase's handle and sat under the page's headline, so the suitcase stays exactly as it is.\n\nLighting and palette: keep the existing evening palette and mood exactly. Quiet and particular, as if the people at this station keep a small custom of their own.\n\nStrict constraints: identical camera and composition; do not crop, zoom or move edges; do not change silhouettes or existing objects; nothing else is added anywhere, and nothing is added inside the window. No tree, baubles, tinsel, stars, wreaths, holly, candles, fairy lights, other presents, Santa, reindeer, snowmen, characters, text, legible signs, graphics, watermark or UI. Paint no falling snow, steam or floating particles (those animate in code). Preserve fine spatial detail and edges. Deliver one complete landscape image at the same size.",
+  "tool": "image_gen.imagegen",
+  "client": "Codex CLI 0.177.1 (gpt-6.3-astra)",
+  "mode": "the chain from a built-in lighting edit of the midwinter evening toward the arrival master; the parcel is the evening's own, its colours scaled to the arrival's ledge; both laid over the arrival master",
+  "sourceAsset": "art/scenes/last-light-station-midwinter-evening.png",
+  "lightingReference": "art/scenes/last-light-station.png",
+  "sourceDimensions": {
+    "width": 1672,
+    "height": 941
+  },
+  "generationDate": "2026-12-12",
+  "laidOverMaster": {
+    "ticket chain": {
+      "attempt": "arrival-attempt-4.png",
+      "kind": "thin",
+      "reach": 9,
+      "paths": [
+        [
+          [
+            148,
+            317
+          ],
+          [
+            155,
+            324
+          ],
+          [
+            165,
+            332
+          ],
+          [
+            180,
+            333
+          ],
+          [
+            200,
+            327
+          ],
+          [
+            212,
+            318
+          ],
+          [
+            225,
+            306
+          ],
+          [
+            237,
+            295
+          ],
+          [
+            230,
+            313
+          ],
+          [
+            230,
+            326
+          ],
+          [
+            229,
+            339
+          ],
+          [
+            229,
+            351
+          ],
+          [
+            229,
+            364
+          ],
+          [
+            229,
+            376
+          ],
+          [
+            229,
+            387
+          ]
+        ]
+      ]
+    },
+    "parcel": {
+      "attempt": "evening-attempt-11.png",
+      "lightFrom": "last-light-station-night",
+      "kind": "solid",
+      "box": [
+        255,
+        495,
+        335,
+        548
+      ]
+    }
+  },
+  "assessment": "The relit chain sits where the evening's does. The relight was made from an earlier lay of the midwinter evening, which still had the left-hand loop and a parcel on the suitcase; neither is taken. The parcel was not relit by the image tool: it is the evening's parcel with its colours scaled by how the ledge round it differs between the evening and arrival masters, which is little, because the café window lights that ledge at both hours. Outside the chain and the parcel every pixel is the arrival master's.",
+  "outputFile": "art/scenes/last-light-station-midwinter.png",
+  "outputDimensions": {
+    "width": 1672,
+    "height": 941
+  }
+}
