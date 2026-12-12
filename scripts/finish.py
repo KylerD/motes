@@ -8,6 +8,7 @@ gets exactly the same treatment.
 
     uv run scripts/finish.py [name ...]    the masters in art/scenes -> finished PNGs in .cache/scenes/finished,
                                            <name> (base, 1672) and <name>@3840 (full)
+    uv run scripts/finish.py --base-only [name ...]    the base tier alone, for a look test: no upscaler needed
 
 Then `node scripts/encode-scenes.mjs` encodes the served tiers from the finished PNGs.
 
@@ -255,6 +256,7 @@ def main():
     parser.add_argument('names', nargs='*', help='painting names (default: every master)')
     parser.add_argument('--masters', type=Path, default=MASTERS)
     parser.add_argument('--model', default=MODEL)
+    parser.add_argument('--base-only', action='store_true', help='finish the base tier alone, which needs no upscaler (for look tests)')
     args = parser.parse_args()
     FINISHED.mkdir(parents=True, exist_ok=True)
     masters = [args.masters / f'{n}.png' for n in args.names] or sorted(args.masters.glob('*.png'))
@@ -263,7 +265,8 @@ def main():
         if src.shape[1] != BASE:
             raise SystemExit(f'{master.name} is {src.shape[1]} px wide; masters are {BASE}')
         save(finish(src), FINISHED / f'{master.stem}.png')
-        save(finish(full_tier(master, args.model)), FINISHED / f'{master.stem}@{FULL}.png')
+        if not args.base_only:
+            save(finish(full_tier(master, args.model)), FINISHED / f'{master.stem}@{FULL}.png')
         print('finished', master.stem)
 
 
