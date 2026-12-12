@@ -40,7 +40,8 @@ by place and state, and a place's seasonal paintings take the keys of its ordina
 
 - washes: thin glazes on the master, under the brush, each falling on a range of tones and, where
   tone alone cannot tell two things apart, inside a hand-placed region. Station evening: the cold
-  loses most of its colour and the timber returns to tobacco. Golden hour evening: bottle green in
+  loses most of its colour and the timber returns to tobacco, while the scarf's wine wool keeps
+  most of what the violet's wash would take and turns towards red. Golden hour evening: bottle green in
   the near woods and the pond under an apricot horizon, with the valley's blue-violet air left as
   the inks make it. The last chapter evening: local colour only, petrol water that eases back to
   blue at the horizon and a brighter silver path, with the sky and its violet slit out of every
@@ -55,8 +56,12 @@ the meadow's blues by hue angle (purple blotches where the angle wraps), one gre
 whole meadow (grey stones went a sickly mint, and sky and mountains merged), green through every
 distance of the meadow under a teal sky (too green beside the other three evenings: the valley lost
 its air), the coast's water one petrol from shore to horizon (the review wanted it bluer towards
-the horizon), and apricot by height and lightness alone (the upper sky and the mountain faces went
-mustard).
+the horizon), apricot by height and lightness alone (the upper sky and the mountain faces went
+mustard), the station's reds spared by tone alone (the window frames went back to plum: dark wool
+and lamp-lit timber are one colour), its scarf kept out of every wash (the wool stayed the
+master's plum, a colour nothing else in the keyed evening has, and a blind review preferred it
+browned), and the wool kept wholly out of the violet's wash with a smaller turn (a pink cast on
+the half-lit cream).
 
 Everything works in place: the brush moves nothing more than a few pixels and the keys change colour
 only, so masks, matched evening states, the water and the lights still line up.
@@ -209,18 +214,27 @@ class Region(NamedTuple):
     feather: float = 0.02
 
 
+class Skip(NamedTuple):
+    """Where a wash holds back: inside `region`, where every ramp in `tones` agrees (ramps as in
+    Wash), by `amount` of its strength."""
+    region: Region
+    tones: dict
+    amount: float = 1.0
+
+
 class Wash(NamedTuple):
     """One thin glaze laid on the master, under the brush.
 
-    It falls where every ramp in `tones` agrees, and inside `region` if it has one. A ramp names a
-    channel of the master (L, a, b in Lab, chroma C, or y down the picture, 0-1) and the values at
-    which the wash is absent and at full strength. Where it falls, the wash scales the colour (a, b)
-    by `chroma`, shifts it by `tint` and lifts the lightness by `light`."""
+    It falls where every ramp in `tones` agrees, inside `region` if it has one, and holds back where
+    it `skips`. A ramp names a channel of the master (L, a, b in Lab, chroma C, or y down the picture,
+    0-1) and the values at which the wash is absent and at full strength. Where it falls, the wash
+    scales the colour (a, b) by `chroma`, shifts it by `tint` and lifts the lightness by `light`."""
     tones: dict
     region: Region | None = None
     chroma: tuple = (1.0, 1.0)
     tint: tuple = (0.0, 0.0)
     light: float = 0.0
+    skips: Skip | None = None
 
 
 class Spared(NamedTuple):
@@ -250,6 +264,13 @@ def cover(region, h, w):
     return cv2.GaussianBlur(mask, (0, 0), region.feather * w)
 
 
+def toned(weight, tones, channels):
+    """A weight narrowed to where every ramp in `tones` agrees."""
+    for channel, (absent, full) in tones.items():
+        weight = weight * smoothstep(channels[channel], absent, full)
+    return weight
+
+
 def washed(img, key):
     """The master in its own colour key. Each wash takes its reach from the master and is laid over the
     washes before it, so the order a key lists them in is part of the key."""
@@ -262,9 +283,9 @@ def washed(img, key):
     reachable = 1 - cover(key.untouched, h, w) if key.untouched else np.ones((h, w), np.float32)
     out = master.copy()
     for wash in key.washes:
-        weight = reachable * cover(wash.region, h, w) if wash.region else reachable
-        for channel, (absent, full) in wash.tones.items():
-            weight = weight * smoothstep(channels[channel], absent, full)
+        weight = toned(reachable * cover(wash.region, h, w) if wash.region else reachable, wash.tones, channels)
+        if wash.skips:
+            weight = weight * (1 - toned(cover(wash.skips.region, h, w), wash.skips.tones, channels) * wash.skips.amount)
         out[..., 0] += weight * wash.light
         out[..., 1:] *= 1 + weight[..., None] * (np.array(wash.chroma, np.float32) - 1)
         out[..., 1:] += weight[..., None] * np.array(wash.tint, np.float32)
@@ -287,6 +308,16 @@ def spare(inked, brushed, spared):
     return np.clip(cv2.cvtColor(now, cv2.COLOR_Lab2RGB), INK, LIGHT)
 
 
+# Last light station: the knitted scarf on the bench, where it lies in every evening of the place.
+# The outline takes in boards and snow between the tassels and the scarf's navy and lit cream; the
+# tones keep to its dark wine wool, which tone alone cannot tell from timber in lamplight.
+SCARF = Region(((.0347, .6674), (.0490, .6493), (.0813, .6376), (.1083, .6334), (.1196, .6429), (.1298, .6801), (.1358, .7184),
+                (.1447, .7630), (.1531, .7800), (.1633, .7875), (.1842, .7981), (.1986, .8130), (.2069, .8448), (.2087, .8735),
+                (.2063, .9352), (.2022, .9522), (.1842, .9649), (.1615, .9756), (.1507, .9724), (.1388, .9596), (.1328, .9458),
+                (.1340, .9086), (.1346, .8565), (.1256, .8459), (.1023, .8427), (.0843, .8342), (.0789, .8140), (.0700, .7736),
+                (.0616, .7322), (.0574, .6939), (.0544, .6823)), feather=0.002)
+WINE_WOOL = {'b': (-8, -2), 'L': (48, 34)}
+
 # Golden hour: where the pond mirrors the gap in the mountains.
 POND_SKY = Region(((.55, .83), (.60, .80), (.65, .83), (.66, .90), (.60, .94), (.54, .90)))
 
@@ -308,16 +339,18 @@ KEYS = {
     ('neon-rain', 'arrival'): Key(spared=Spared(0.5, hues=(180, 350))),
 
     # Cold, almost uncoloured blue-white snow and mountains against tobacco-brown timber and the
-    # café's warmth.
+    # café's warmth, with the scarf's wool the one red on the platform.
     ('last-light-station', 'evening'): Key(washes=(
-        # the violet leaves everything the lamps do not reach,
-        Wash({'b': (12, -4), 'a': (34, 22)}, chroma=(0.35, 1.0)),
+        # the violet leaves everything the lamps do not reach, but little of it leaves the scarf's wool,
+        Wash({'b': (12, -4), 'a': (34, 22)}, chroma=(0.35, 1.0), skips=Skip(SCARF, WINE_WOOL, 0.7)),
         # and most of the blue leaves the cold
         Wash({'b': (-2, -18)}, chroma=(0.3, 0.42), tint=(-2, 0)),
         # the lit snow goes blue-white
         Wash({'b': (-4, -22), 'L': (25, 60)}, light=6),
         # timber the indigo ink turned plum goes back to tobacco
         Wash({'b': (-6, 8), 'L': (60, 35)}, tint=(-2, 10)),
+        # and the wool turns from plum towards red, as the lamps would have it
+        Wash(WINE_WOOL, region=SCARF, tint=(0, 9)),
     )),
 
     # Bottle green in the near woods and the pond, under a narrow apricot horizon. The valley keeps
