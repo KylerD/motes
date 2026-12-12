@@ -34,7 +34,10 @@ for(const name of names)for(const tier of TIERS) {
   await sharp(source).webp(WEBP).toFile(`${out}.webp`);
   console.log(`${name}${tier}`.padEnd(42),'avif',kb(`${out}.avif`),'· webp',kb(`${out}.webp`));
 }
-if(named.length)process.exit(0);
+if(named.length) {
+  console.log('Named run: thumbnails, link-preview cards, made-page pictures and app icons were not remade. Run with no names for those.');
+  process.exit(0);
+}
 
 mkdirSync(`${scenes}/thumbs`,{recursive:true});
 for(const place of Object.keys(PLACES)) {

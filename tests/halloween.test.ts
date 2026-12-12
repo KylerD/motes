@@ -16,7 +16,7 @@ describe('the Halloween season',()=>{
     for(const scene of SCENE_IDS) {
       const halloween=edition('2026-10-29',scene),{season,light,...draws}=halloween;
       expect(season).toBe('halloween');
-      expect(light).not.toBe('');
+      expect(light).toMatch(/^Pumpkins /);
       // The same draws as the edition would have without a season.
       expect(draws.seed).toBe(edition('2026-10-29',scene).seed);
       expect(Object.keys(draws).sort()).toEqual(['day','intensity','scene','seed','warmth','wind']);

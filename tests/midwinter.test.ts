@@ -28,9 +28,11 @@ describe('midwinter at the station',()=>{
     expect(arrivalImage(ordinary)).toBe(SCENES[scene].image);
     expect(eveningImage(ordinary)).toBe(SCENES[scene].eveningImage);
   });
-  it('keeps the station\'s own words',()=>{
+  it('changes nothing about the day but its paintings',()=>{
     const midwinter=edition('2026-12-24','snow');
-    expect(['The quiet between trains','Snowfall at dusk','Warm windows, winter sky']).toContain(midwinter.light);
+    // The station's 24 December 2026 as main drew it before the season existed.
+    expect(midwinter).toEqual({day:'2026-12-24',scene:'snow',seed:568709969,intensity:0.652747570653446,wind:0.20218811985105278,
+      warmth:0.5869890649337322,light:'The quiet between trains',season:'midwinter'});
     expect(seasonalWords(midwinter,3000)).toEqual({});
   });
   it.each(['lofi','synthwave'] as const)('keeps the station\'s ordinary %s hour',style=>{
