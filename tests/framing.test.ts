@@ -86,8 +86,8 @@ describe('which views travel',()=>{
     expect(frameAnchor('coast',.5,3000,[])).toBe(SCENES.coast.anchor);
     expect(frameAnchor('coast',.499,3000,[])).toBeCloseTo(FRAME_JOURNEYS.coast.to,10);
   });
-  it.each(SCENE_IDS)('%s rests at its journey\'s end from the first moment when the frame must not travel',scene=>{
-    expect([0,600,3000].map(seconds=>frameAnchor(scene,phoneShows,seconds,planned(scene),false))).toEqual(Array(3).fill(FRAME_JOURNEYS[scene].to));
+  it.each(SCENE_IDS)('%s rests at its journey\'s start for the whole hour when the frame must not travel',scene=>{
+    expect([0,600,3000].map(seconds=>frameAnchor(scene,phoneShows,seconds,planned(scene),false))).toEqual(Array(3).fill(FRAME_JOURNEYS[scene].from));
     expect(frameAnchor(scene,coverShown(1440,900,aspect),0,[],false)).toBe(SCENES[scene].anchor);
   });
 });

@@ -99,20 +99,20 @@ try {
   await arriving.waitForFunction(()=>window.__motes.ready&&window.__motes.rendering.lightingReady);await frames(arriving);
   assert.equal(await anchor(arriving),starts.coast);await narrow.close();report.arrivalStartsTheJourney=true;
 
-  // Reduced motion: no travel, the journey's end from the first frame, and no fade.
+  // Reduced motion: no travel, the journey's start for the whole hour, and no fade.
   const calm=await browser.newContext({...phone,reducedMotion:'reduce'});
   for(const scene of Object.keys(places)) {
     const page=await open(calm,scene);
-    assert.equal(await anchor(page),ends[scene],`${scene} rests at its journey's end under reduced motion`);
+    await at(page,3000);assert.equal(await anchor(page),starts[scene],`${scene} rests at its journey's start under reduced motion`);
     if(scene==='coast') {
       assert.equal(await page.locator('.scene-caption').evaluate(element=>getComputedStyle(element).transitionDuration),'0s');
       await page.click('#mix-toggle');await page.click('#motion');await page.keyboard.press('Escape');
-      await at(page,1200,true);assert.equal(await anchor(page),ends[scene],'scene motion switched back on still does not travel');
+      await at(page,3000,true);assert.equal(await anchor(page),starts[scene],'scene motion switched back on still does not travel');
       await page.screenshot({path:`${directory}/reduced-motion-phone.png`});
     }
     await page.close();
   }
-  await calm.close();report.reducedMotionRestsAtTheEnd=true;
+  await calm.close();report.reducedMotionRestsAtTheStart=true;
 
   // Wide views keep their fixed anchors through the whole hour, and show whole track titles.
   for(const viewport of [{width:1440,height:900},{width:1280,height:800},{width:1024,height:1024}]) {

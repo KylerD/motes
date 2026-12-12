@@ -34,8 +34,9 @@ export function journeyAnchor(scene:SceneId,seconds:number,events:readonly Sessi
 export const NARROW_VIEW=.5;
 
 /** The horizontal anchor of a cover crop that shows `shown` of the painting's width. Wide views keep the place's
- * fixed anchor. A narrow view follows the place's journey, or rests at its end when the frame must not travel. */
+ * fixed anchor. A narrow view follows the place's journey, or rests at its start when the frame must not travel: the view
+ * everyone arrives to, with the place's subject and its events in frame. */
 export function frameAnchor(scene:SceneId,shown:number,seconds:number,events:readonly SessionEvent[],travels=true):number {
   if(shown>=NARROW_VIEW)return SCENES[scene].anchor;
-  return travels?journeyAnchor(scene,seconds,events):FRAME_JOURNEYS[scene].to;
+  return travels?journeyAnchor(scene,seconds,events):FRAME_JOURNEYS[scene].from;
 }
