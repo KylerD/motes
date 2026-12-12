@@ -73,8 +73,10 @@ export function withMeta(html:string,meta:PageMeta):string {
     ['name','twitter:title',meta.title],['name','twitter:description',meta.description],['name','twitter:image',`${SITE}${meta.image}`],
     ['name','twitter:image:alt',meta.imageAlt],
   ] as const)out=setMeta(out,attribute,key,value);
-  // A place page knows its painting and its words before any script runs.
-  if(meta.painting)out=out.replace('</head>',`  ${paintingPreload(meta.painting)}\n</head>`);
+  // A place page knows its painting and its words before the app's script runs. The asking sits
+  // ahead of every stylesheet, because an inline script waits for the stylesheets before it.
+  const {painting}=meta;
+  if(painting)out=out.replace(/<link rel="canonical"[^>]*>/,canonical=>`${canonical}\n  ${paintingPreload(painting)}`);
   if(meta.caption)out=out.replace(/(<h2 id="scene-title">)[^<]*(<\/h2>)/,`$1${escape(meta.caption.title)}$2`)
     .replace(/(<p id="scene-subtitle">)[^<]*(<\/p>)/,`$1${escape(meta.caption.subtitle)}$2`);
   return out;

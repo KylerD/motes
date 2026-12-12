@@ -45,7 +45,11 @@ describe('place pages',()=>{
   });
   it.each(visits)('$scene asks first for the painting of $day when the address names that day',({scene,day})=>{
     const painting=paintingUrl(arrivalImage(edition(day,scene)),'avif');
-    expect(preloaded(withMeta(index,pageMeta(scene)),`?ref=share&day=${day}`,'2026-10-28').map(link=>link.href)).toEqual([painting]);
+    for(const search of [`?day=${day}&ref=share`,`?ref=share&day=${day}`])
+      expect(preloaded(withMeta(index,pageMeta(scene)),search,'2026-10-28').map(link=>link.href)).toEqual([painting]);
+  });
+  it.each(SCENE_IDS)('%s asks for its painting ahead of any stylesheet, which would hold the asking back',scene=>{
+    expect(withMeta(index,pageMeta(scene))).toMatch(/<link rel="canonical" href="[^"]*" \/>\n {2}<script>/);
   });
   it.each(SCENE_IDS)('%s says its own words before any script runs',scene=>{
     const html=withMeta(index,pageMeta(scene));
@@ -55,7 +59,7 @@ describe('place pages',()=>{
   it('keeps the home page as today’s edition',()=>{
     const meta=pageMeta(),html=withMeta(index,meta);
     expect(tag(html,'property','og:url')).toBe(`${SITE}/`);
-    expect(html).not.toContain('rel="preload" as="image"');
+    expect(preloaded(html,'','2026-10-28')).toEqual([]);
     expect(withMeta(index,meta)).toBe(index);
   });
   it('gives the made page its own preview, kept in step with pages.ts',()=>{
@@ -66,7 +70,7 @@ describe('place pages',()=>{
     expect(tag(html,'property','og:url')).toBe(`${SITE}/made/`);
     expect(tag(html,'property','og:image')).toBe(`${SITE}/scenes/og/made.jpg`);
     expect(tag(html,'name','twitter:card')).toBe('summary_large_image');
-    expect(html).not.toContain('rel="preload" as="image"');
+    expect(preloaded(html,'','2026-10-28')).toEqual([]);
     expect(tag(html,'name','twitter:image:alt')).toBe(madeMeta.imageAlt);
     expect(existsSync('public/scenes/og/made.jpg')).toBe(true);
   });
