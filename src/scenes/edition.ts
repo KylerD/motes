@@ -39,14 +39,14 @@ export function sceneFromPath(path: string): SceneId | undefined {
   const slug = /^\/places\/([a-z-]+)\/?$/.exec(path)?.[1];
   return SCENE_IDS.find(id => SCENES[id].slug === slug);
 }
-export type Season = 'halloween' | 'midwinter';
-/** Halloween runs from 24 to 31 October and midwinter from 19 to 31 December, by the viewer's local date, every year. */
+export const SEASONS = ['halloween', 'midwinter'] as const;
+export type Season = typeof SEASONS[number];
+/** Halloween runs from 24 to 31 October and midwinter from 19 to 31 December: each from its first day to the end of its month, by the viewer's local date, every year. */
+export const SEASON_STARTS: Record<Season,{month:number;day:number}> = { halloween: { month: 10, day: 24 }, midwinter: { month: 12, day: 19 } };
 export function seasonOf(day: string): Season | undefined {
   if (!validDay(day)) return undefined;
-  const month = day.slice(5,7), date = Number(day.slice(8));
-  if (month === '10' && date >= 24) return 'halloween';
-  if (month === '12' && date >= 19) return 'midwinter';
-  return undefined;
+  const month = Number(day.slice(5,7)), date = Number(day.slice(8));
+  return SEASONS.find(season => month === SEASON_STARTS[season].month && date >= SEASON_STARTS[season].day);
 }
 const HALLOWEEN: Record<SceneId,{light:string;caption:string;subtitle:string}> = {
   rain: { light: 'Pumpkins on the rooftop', caption: 'Pumpkin light above the city', subtitle: 'A quiet Halloween above the rain.' },
