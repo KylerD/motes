@@ -38,7 +38,7 @@ export class SceneRenderer {
   private drawn?:string;
   private painted=false;
   motion = true;
-  /** Off for a reduced-motion preference: a narrow view then rests at the end of its frame's journey (framing.ts). */
+  /** Off for a reduced-motion preference: a narrow view then rests at the start of its frame's journey (framing.ts). */
   travels = true;
   /** A clip renders at a fixed size instead of measuring the page. */
   private size?:{width:number;height:number;ratio:number};
