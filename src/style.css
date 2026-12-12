@@ -35,6 +35,9 @@ svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;strok
 .scene-caption{position:absolute;z-index:2;left:calc(var(--inset) + 5px);right:var(--inset);bottom:156px;pointer-events:none;text-shadow:0 2px 20px #171712d9}
 .scene-caption h2{font:400 clamp(38px,3.5vw,54px)/1.08 var(--serif);letter-spacing:-.025em;margin:0 0 9px;text-wrap:balance}
 .scene-caption p{margin:0;font-size:14px;color:var(--cream)}
+/* Once someone is listening the words step back, and return on pause. One fade each way; hidden words are not announced. */
+.scene-caption,.identity p{transition:opacity 1s ease,visibility 0s}
+[data-settled=true] :is(.scene-caption,.identity p){opacity:0;visibility:hidden;transition:opacity 1s ease,visibility 0s 1s}
 
 /* The radio is one readable surface, with room around each action. */
 .player{position:absolute;z-index:3;bottom:24px;inset-inline:var(--inset);pointer-events:none}

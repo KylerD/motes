@@ -59,6 +59,9 @@ let small:SmallWindow|undefined,smallWindowUsed=false,paintHost:Window=window;
 let previewSeconds:number|undefined;
 let statusTimer:ReturnType<typeof setTimeout>|undefined;
 let styleRequest=0,switchingStyle=false;
+/** Once the music has been audible this long, the caption and tagline step back until it pauses. */
+const SETTLE_AFTER_MS=12000;
+let audibleSince:number|undefined;
 const panelIds=['mix','scenes','edition','share'] as const;
 type PanelId=typeof panelIds[number];
 let openPanel:PanelId|null=null;
@@ -140,6 +143,8 @@ function updatePlayer() {
   const playing=audio.playing,track=audio.current,session=audio.session;
   const voice=track.style==='synthwave'?{arpeggio:'Arpeggios & warm pads',pulse:'Pulsing bass',drift:'Drifting pads',lead:'Night-drive melodies'}[track.family??'arpeggio']:{upright:'Upright piano',felt:'Felt piano',electric:'Electric keys',vibes:'Soft mallets'}[track.voice];
   attribute('experience','data-playing',String(playing));
+  if(!playing)audibleSince=undefined;else audibleSince??=performance.now();
+  attribute('experience','data-settled',String(audibleSince!==undefined&&performance.now()-audibleSince>=SETTLE_AFTER_MS));
   $<HTMLButtonElement>('listen').disabled=starting;
   attribute('listen','aria-pressed',String(playing));attribute('listen','aria-label',playing?'Pause music':'Listen to music');
   attribute('listen-path','d',playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
