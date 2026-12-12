@@ -40,9 +40,11 @@ by place and state, and a place's Halloween paintings take the keys of its ordin
 
 - washes: thin glazes on the master, under the brush, each falling on a range of tones and, where
   tone alone cannot tell two things apart, inside a hand-placed region. Station evening: the cold
-  loses most of its colour and the timber returns to tobacco. Golden hour evening: bottle greens
-  and an apricot horizon. The last chapter evening: local colour only, petrol water and a brighter
-  silver path, with the sky and its violet slit out of every wash's reach.
+  loses most of its colour and the timber returns to tobacco. Golden hour evening: bottle green in
+  the near woods and the pond under an apricot horizon, with the valley's blue-violet air left as
+  the inks make it. The last chapter evening: local colour only, petrol water that eases back to
+  blue at the horizon and a brighter silver path, with the sky and its violet slit out of every
+  wash's reach.
 - spared hues: colours the inks ease less. Neon rain's arrival gets cyan round through cobalt to hot
   pink half way back to the master, measured on what the inks actually took (the ease and, on top
   of it, the ink and paper endpoints), and nothing else moves.
@@ -50,8 +52,11 @@ by place and state, and a place's Halloween paintings take the keys of its ordin
 A painting with no key is finished exactly as before, byte for byte. Tried and declined: the app's
 water outline as the coast's mask (too tight; it left ultramarine water round the edge), choosing
 the meadow's blues by hue angle (purple blotches where the angle wraps), one green wash over the
-whole meadow (grey stones went a sickly mint, and sky and mountains merged), and apricot by height
-and lightness alone (the upper sky and the mountain faces went mustard).
+whole meadow (grey stones went a sickly mint, and sky and mountains merged), green through every
+distance of the meadow under a teal sky (too green beside the other three evenings: the valley lost
+its air), the coast's water one petrol from shore to horizon (the review wanted it bluer towards
+the horizon), and apricot by height and lightness alone (the upper sky and the mountain faces went
+mustard).
 
 Everything works in place: the brush moves nothing more than a few pixels and the keys change colour
 only, so masks, matched evening states, the water and the lights still line up.
@@ -314,15 +319,13 @@ KEYS = {
         Wash({'b': (-6, 8), 'L': (60, 35)}, tint=(-2, 10)),
     )),
 
-    # Deep bottle greens with a narrow apricot horizon; the stone lantern keeps its warmth, because
-    # no wash takes a warm colour.
+    # Bottle green in the near woods and the pond, under a narrow apricot horizon. The valley keeps
+    # its evening air: the mist, the mountains and the sky stay the smoky blue-violet of the shared
+    # inks. The stone lantern keeps its warmth, because no wash takes a warm colour.
     ('golden-hour', 'evening'): Key(washes=(
-        # the blue woods and mountains become bottle green, a little bluer with distance,
-        Wash({'b': (-8, -22), 'L': (46, 34), 'a': (18, 12), 'y': (0.62, 0.52)}, chroma=(0.5, 0.55), tint=(-26, 23)),
-        # and so does the pond, but not the grey stones round it, which went a sickly mint
-        Wash({'b': (-8, -22), 'L': (46, 34), 'a': (18, 12), 'y': (0.52, 0.62), 'C': (10, 22)}, chroma=(0.5, 0.55), tint=(-26, 23)),
-        # the unlit sky is a cooler green, so the mountains still stand against it
-        Wash({'b': (-24, -34), 'L': (34, 46)}, chroma=(0.5, 0.55), tint=(-21, 11)),
+        # the dark blues of the near woods and the pond become bottle green; distance is lighter,
+        # so the green falls away with it, and it stops short of the peaks
+        Wash({'b': (-8, -22), 'L': (30, 20), 'a': (18, 12), 'y': (0.16, 0.34)}, chroma=(0.5, 0.55), tint=(-20, 28)),
         # stone, bark and wood lean green rather than the ink's violet
         Wash({'b': (10, -6), 'L': (58, 40), 'a': (22, 12), 'C': (18, 8)}, tint=(-6, 8)),
         # the lit sky above the gap goes apricot, unless it is already as warm as the Halloween moon,
@@ -334,8 +337,9 @@ KEYS = {
     # Local colour, not a grade: the violet slit between the islands and the clouds is the last of
     # the sunset and stays as it is, over petrol-blue water with a brighter silver path.
     ('the-last-chapter', 'evening'): Key(untouched=COAST_SKY, washes=(
-        # the water cools to petrol blue
-        Wash({'b': (-10, -26), 'a': (20, 15), 'L': (58, 42)}, BAY, chroma=(0.4, 0.5), tint=(-14, 3)),
+        # the water cools to petrol blue, deepest near the shore and easing back to blue at the
+        # horizon: the ramp starts above the water, so the horizon keeps about two fifths of the wash
+        Wash({'b': (-10, -26), 'a': (20, 15), 'L': (58, 42), 'y': (0.06, 0.70)}, BAY, chroma=(0.4, 0.5), tint=(-14, 3)),
         # the path brightens to silver, except where it is gold under the Halloween moon
         Wash({'L': (28, 50), 'b': (6, -6), 'a': (22, 12)}, SILVER_PATH, chroma=(0.5, 0.6), light=9),
         # the curtain's cool folds take a little of that silver
