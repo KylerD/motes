@@ -74,3 +74,17 @@ All are 1672×941. A 50/50 blend of each against its source shows no doubled edg
 | The last chapter | [the-last-chapter-halloween.png](the-last-chapter-halloween.png) | [the-last-chapter-halloween-evening.png](the-last-chapter-halloween-evening.png) | Pumpkins on the lantern block, books, wall and terrace, lanterns along the harbour, a moon above the bay's silver path |
 
 Each image's exact prompt and provenance are in its JSON sidecar and embedded in the PNG. Only the visited place's pair loads, and only on a Halloween date.
+
+## Midwinter pair (19–31 December)
+
+Last light station alone keeps midwinter: someone at the café has made a paper chain out of old railway tickets and hung it inside the window, one end come loose, and a brown-paper parcel sits on the suitcase, tied with the blanket's wool. The two paintings were made on 12 December 2026 with the same built-in image tool (`image_gen.imagegen`, through Codex CLI 0.177.1).
+
+| Arrival | Evening |
+| --- | --- |
+| [last-light-station-midwinter.png](last-light-station-midwinter.png) | [last-light-station-midwinter-evening.png](last-light-station-midwinter-evening.png) |
+
+- **Evening:** edits of the station's evening painting, from two briefs. Each edit sat on the evening painting with no shift, and each drifted somewhere else: a small lamp lost, a wall print reframed, a picture replaced. So only the objects were kept. The parcel is from the first brief, which hung the chain across the top of the window; in the product that corner sits under the Motes logo, so a second brief hung the chain across the middle of the window, with a close-up of the first chain's links attached as a style reference only. The chain is from that edit. Its right-hand loop is laid a little lower than it was painted, so the small lamp on the café wall hangs clear above it.
+- **Arrival:** that midwinter evening relit toward the station's arrival painting, attached as a lighting reference only; again only the relit chain and parcel were kept.
+- **Laid over the masters:** `scripts/lay-objects.py` lays those objects over the everyday masters through feathered masks, following [last-light-station-midwinter.objects.json](last-light-station-midwinter.objects.json), which names each object, its mask and the edit it came from. Outside the chain and the parcel, every pixel of each midwinter painting is the everyday painting's, so the existing masks and crops apply and the parcel has the same outline in both states. The edits themselves are working files and are not kept.
+
+Both are 1672×941. Each painting's exact prompt and provenance are in its JSON sidecar and embedded in the PNG. The pair loads only at the station, and only on a midwinter date.

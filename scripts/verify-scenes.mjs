@@ -93,7 +93,7 @@ try {
 
   // The finish ships two tiers of every painting, encoded from the finished PNGs; the masters are not served.
   const masters=readdirSync('art/scenes').filter(file=>file.endsWith('.png')).map(file=>file.slice(0,-4));
-  assert.equal(masters.length,16);
+  assert.equal(masters.length,18);
   assert.deepEqual(readdirSync('public/scenes').filter(file=>file.endsWith('.png')),[]);
   for(const name of masters)for(const [tier,width,height] of [['',1672,941],['@3840',3840,2161]])for(const format of ['avif','webp']) {
     const file=`public/scenes/${name}${tier}.${format}`,meta=await sharp(file).metadata();

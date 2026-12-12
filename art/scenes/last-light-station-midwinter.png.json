@@ -1,0 +1,144 @@
+{
+  "prompt": "[ticket chain in the left pane, ticket chain in the right pane, parcel]\nUse case: lighting edit of an existing painting.\nAsset type: a precisely composition-matched arrival lighting state of an existing ambient video-game scene. It will be slowly composited under the edit target, so geometric registration is critical.\nInput images: last-light-station-midwinter-evening.png is the EDIT TARGET, not a loose reference. last-light-station.png is a LIGHTING REFERENCE ONLY: match its time of day, light direction, sky and colour temperature (pink alpenglow on the peaks, a soft twilight sky, gentle warm windows). Original canvas is 1672 by 941 pixels. Keep the edit target's full framing, aspect ratio, view, perspective, object scale and positions exactly.\n\nPrimary request: relight the edit target into the lighting of the reference. Keep every object of the edit target exactly where and as it is, including the café window and everything inside it, the clock, pillars, lamps, bench, blanket, suitcase, railway, fence, village, viaduct and lake, and the two midwinter additions with exactly their shapes: the paper chain of old railway tickets hanging inside the café window (every link stays the same link, in the same place and colour, the loose end hanging at the right exactly as it is) and the brown-paper parcel tied with red and cream wool on the suitcase (same folds, same knot). At this earlier hour the café is already lit and warm, as in the reference, and the platform takes the reference's cooler dusk light, so the parcel is lit a little more coolly from the sky and still catches the wall lantern.\n\nStyle: retain the painterly, richly textured, cosy video-game illustration.\nStrict constraints: lighting edit only; identical camera and composition to the edit target; do not crop, zoom, move edges, add or remove objects, or change any silhouette. No falling snow, steam, particles, text, watermark or UI. Deliver one complete landscape image at the same size.",
+  "tool": "image_gen.imagegen",
+  "client": "Codex CLI 0.177.1 (gpt-6.3-astra)",
+  "mode": "built-in lighting edit of the midwinter evening toward the arrival master; its objects laid over the arrival master",
+  "sourceAsset": "art/scenes/last-light-station.png",
+  "sourceDimensions": {
+    "width": 1672,
+    "height": 941
+  },
+  "generationDate": "2026-12-12",
+  "laidOverMaster": {
+    "ticket chain in the left pane": {
+      "attempt": "arrival-attempt-4.png",
+      "kind": "thin",
+      "reach": 9,
+      "paths": [
+        [
+          [
+            29,
+            238
+          ],
+          [
+            34,
+            250
+          ],
+          [
+            37,
+            262
+          ],
+          [
+            41,
+            271
+          ],
+          [
+            56,
+            279
+          ],
+          [
+            67,
+            288
+          ],
+          [
+            84,
+            294
+          ],
+          [
+            98,
+            287
+          ],
+          [
+            103,
+            278
+          ]
+        ]
+      ]
+    },
+    "ticket chain in the right pane": {
+      "attempt": "arrival-attempt-4.png",
+      "kind": "thin",
+      "reach": 9,
+      "paths": [
+        [
+          [
+            148,
+            317
+          ],
+          [
+            155,
+            324
+          ],
+          [
+            165,
+            332
+          ],
+          [
+            180,
+            333
+          ],
+          [
+            200,
+            327
+          ],
+          [
+            212,
+            318
+          ],
+          [
+            225,
+            306
+          ],
+          [
+            237,
+            295
+          ],
+          [
+            230,
+            313
+          ],
+          [
+            230,
+            326
+          ],
+          [
+            229,
+            339
+          ],
+          [
+            229,
+            351
+          ],
+          [
+            229,
+            364
+          ],
+          [
+            229,
+            376
+          ],
+          [
+            229,
+            387
+          ]
+        ]
+      ]
+    },
+    "parcel": {
+      "attempt": "arrival-attempt-4.png",
+      "kind": "solid",
+      "box": [
+        316,
+        590,
+        462,
+        682
+      ]
+    }
+  },
+  "assessment": "The relit chain and parcel sit where the evening's do. Outside them every pixel is the arrival master's.",
+  "outputFile": "art/scenes/last-light-station-midwinter.png",
+  "outputDimensions": {
+    "width": 1672,
+    "height": 941
+  }
+}

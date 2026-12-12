@@ -1,0 +1,154 @@
+{
+  "prompt": "[ticket chain in the left pane, ticket chain in the right pane]\nUse case: seasonal edit of an existing painting.\nAsset type: a precisely composition-matched midwinter state of an existing ambient video-game scene. It will be slowly composited directly over the original painting, so geometric registration is critical.\nInput images: last-light-station-night.png is the EDIT TARGET, not a loose reference. Original canvas is 1672 by 941 pixels, approximately 16:9 landscape. Keep the same full image framing, aspect ratio, view, perspective, object scale and positions. chain-style-reference.jpg is a STYLE REFERENCE ONLY for how each link of the paper chain is painted: a close-up from an earlier attempt whose links were right (each link is one old railway ticket, a small rectangular card curled into a ring, in faded pink, cream, pale green and yellow, with faint printed lines) but which hung in the wrong place.\n\nPreserve the original illustration, composition and every landmark contour as closely as possible: the café window and everything inside it (both small hanging lamps, the shaded ceiling lamp, the two framed pictures exactly as framed, the shelves, the plant in its jar, the chairs), the cup on the sill, the hanging clock, the wooden pillars and platform roof, the platform lamps, the bench with the patterned blanket, the suitcase, the potted evergreen, the curving railway and its fence, the village, viaduct, lake lights, snowy trees and blue mountains. Do not redraw or reinterpret their shapes.\n\nThe whole of the change: someone at the café has made a paper chain out of old railway tickets and hung it across the inside of the window; one end has come loose.\n\nAdd exactly this one thing, painted in the same hand-painted style, brushwork and palette so it looks like it was always part of the picture:\n- A paper chain of old railway tickets hanging INSIDE the room, a little way behind the glass, in two shallow loops across the MIDDLE of the window: one loop in the left pane and one in the right pane, each sagging to about half-way down the window's height. Keep the whole chain out of the top third of the window: the product's logo sits over that corner of the picture and would hide it. Wherever the chain crosses the dark wooden upright between the panes or a glazing bar, the wood is in front and hides that part. Links exactly as in the style reference: individual ticket cards, clearly rectangular, pink, cream, pale green and yellow, not plain paper rings. At the right its last pin has come out, so that end hangs straight down just three or four links, ending level with the top of the plant. Warm café light shines through and round the links. Modest and home-made.\n\nLighting and palette: keep the existing evening palette and mood exactly.\n\nStrict constraints: identical camera and composition; do not crop, zoom or move edges; do not change silhouettes or existing objects; nothing else is added anywhere, and nothing on the platform changes. No tree, baubles, tinsel, stars, wreaths, holly, candles, fairy lights, presents, characters, text, legible signs, graphics, watermark or UI. Paint no falling snow, steam or floating particles (those animate in code). Preserve fine spatial detail and edges. Deliver one complete landscape image at the same size.\n\n[parcel]\nUse case: seasonal edit of an existing painting.\nAsset type: a precisely composition-matched midwinter state of an existing ambient video-game scene. It will be slowly composited directly over the original painting, so geometric registration is critical.\nInput image: last-light-station-night.png is the EDIT TARGET, not a loose reference. Original canvas is 1672 by 941 pixels, approximately 16:9 landscape. Keep the same full image framing, aspect ratio, view, perspective, object scale and positions.\n\nPreserve the original illustration, composition and every landmark contour as closely as possible: the café window and everything inside it (both small hanging lamps, the shaded ceiling lamp, the two framed pictures, the shelves, the plant in its jar, the chairs), the cup on the sill, the hanging clock, the wooden pillars and platform roof, the platform lamps, the bench with the patterned blanket, the suitcase with its handle, the potted evergreen, the curving railway and its fence, the village, viaduct, lake lights, snowy trees and blue mountains. Do not redraw or reinterpret their shapes.\n\nThis is the art direction for this place's midwinter, and it is the whole of the change: \"Someone at the café has made a paper chain out of old railway tickets. It hangs in shallow loops across the inside of the window. One end has come loose. There's a parcel wrapped in brown paper on the suitcase, tied up with the same coloured wool as the blanket.\"\n\nA first attempt registered well but made three mistakes; avoid them:\n1. The chain was painted in front of the window's wooden bars, as if it hung outdoors. It must hang INSIDE the room, behind the glass: wherever it crosses the dark wooden upright between the two panes or a glazing bar, the wood is in front and hides that part of the chain.\n2. Two small hanging lamps inside the café disappeared. Everything inside the café stays.\n3. The parcel replaced the suitcase's handle and wore a shop-style ribbon bow.\n\nAdd exactly these two things, painted in the same hand-painted style, brushwork and palette so they look like they were always part of it:\n- A paper chain made of old railway tickets, hanging inside the café, a little way behind the glass, in two shallow loops across the upper half of the two large panes. Each link is a strip of ticket card curled into a ring: faded cream, buff, pale green and dusty pink card, with the suggestion of printed lines and a punched notch but no legible text or numbers. It is fixed high up inside at the left and behind the central upright. At the right its last pin has come out, so that end hangs down just three or four links. Warm café light shines through and round the links, and the chain casts a soft, broken shadow outward onto the lit wooden sill near the cup. Modest and home-made.\n- One small parcel, hand-wrapped in plain brown paper with slightly uneven folds, resting on top of the suitcase beside the pillar. The suitcase and its handle are not repainted: the parcel sits on the handle, whose two ends still show beneath it. It is tied crosswise with thick twisted wool in the blanket's own two colours, deep red and cream strands together, finished with a plain knot and two short loose ends, not a ribbon bow. A believable contact shadow; the nearby lamp light warms one side.\n\nLighting and palette: keep the existing evening palette and mood exactly. Quiet and particular, as if the people at this station keep a small custom of their own.\n\nStrict constraints: identical camera and composition; do not crop, zoom or move edges; do not change silhouettes or existing objects; nothing else is added anywhere. No tree, baubles, tinsel, stars, wreaths, holly, candles, fairy lights, other presents, Santa, reindeer, snowmen, characters, text, legible signs, graphics, watermark or UI. Paint no falling snow, steam or floating particles (those animate in code). Preserve fine spatial detail and edges. Deliver one complete landscape image at the same size.",
+  "tool": "image_gen.imagegen",
+  "client": "Codex CLI 0.177.1 (gpt-6.3-astra)",
+  "mode": "built-in seasonal edits; their objects laid over the evening master",
+  "sourceAsset": "art/scenes/last-light-station-night.png",
+  "sourceDimensions": {
+    "width": 1672,
+    "height": 941
+  },
+  "generationDate": "2026-12-12",
+  "laidOverMaster": {
+    "ticket chain in the left pane": {
+      "attempt": "evening-attempt-4.png",
+      "kind": "thin",
+      "reach": 9,
+      "paths": [
+        [
+          [
+            29,
+            238
+          ],
+          [
+            34,
+            250
+          ],
+          [
+            37,
+            262
+          ],
+          [
+            41,
+            271
+          ],
+          [
+            56,
+            279
+          ],
+          [
+            67,
+            288
+          ],
+          [
+            84,
+            294
+          ],
+          [
+            98,
+            287
+          ],
+          [
+            103,
+            278
+          ]
+        ]
+      ]
+    },
+    "ticket chain in the right pane": {
+      "attempt": "evening-attempt-4.png",
+      "drop": [
+        [
+          148,
+          28
+        ],
+        [
+          240,
+          0
+        ]
+      ],
+      "kind": "thin",
+      "reach": 9,
+      "paths": [
+        [
+          [
+            148,
+            317
+          ],
+          [
+            155,
+            324
+          ],
+          [
+            165,
+            332
+          ],
+          [
+            180,
+            333
+          ],
+          [
+            200,
+            327
+          ],
+          [
+            212,
+            318
+          ],
+          [
+            225,
+            306
+          ],
+          [
+            237,
+            295
+          ],
+          [
+            230,
+            313
+          ],
+          [
+            230,
+            326
+          ],
+          [
+            229,
+            339
+          ],
+          [
+            229,
+            351
+          ],
+          [
+            229,
+            364
+          ],
+          [
+            229,
+            376
+          ],
+          [
+            229,
+            387
+          ]
+        ]
+      ]
+    },
+    "parcel": {
+      "attempt": "evening-attempt-3.png",
+      "kind": "solid",
+      "box": [
+        316,
+        590,
+        462,
+        682
+      ]
+    }
+  },
+  "assessment": "Both attempts sit on the evening master with no shift. The chain's right-hand loop is laid lower than it was painted, by 28 pixels at the upright easing to none at the window frame, so the small lamp on the café wall hangs clear above it. Outside the chain and the parcel every pixel is the evening master's.",
+  "outputFile": "art/scenes/last-light-station-midwinter-evening.png",
+  "outputDimensions": {
+    "width": 1672,
+    "height": 941
+  }
+}
