@@ -45,6 +45,8 @@ Listening gradually deepens the light, changes the weather and warms windows. A 
 
 From 24 to 31 October, by the local date, every place is a **Halloween edition** with its own pair of authored paintings: an arrival with unlit jack-o'-lanterns and autumn colour, and an evening where they glow and a harvest moon rises with bats. They are composition-matched edits of the place's paintings, so masks, water and crops line up, and the usual lighting arc carries the place from one to the other; only the visited place's pair loads. The words turn seasonal after half an hour, with "Happy Halloween." on the 31st. The music opens and closes the hour in minor with a written Halloween motif, a creeping figure in both styles, and adds vibes and one more minor song; after hours returns to ordinary themes. Everything else about the edition (place, seed, weather) is what that date would otherwise be, and ordinary days compose exactly as before: `tests/halloween.test.ts` pins their fingerprints.
 
+From 19 to 31 December, Last light station keeps **midwinter**: its own authored pair, in which someone at the café has hung a paper chain of old railway tickets in the window and left a brown-paper parcel on the suitcase, tied with the blanket's wool. Nothing else in either painting differs from an ordinary day. A place is in season only when it has that season's paintings, so the other three places are untouched, and the station's words, weather and music are the date's own: `tests/midwinter.test.ts` pins both.
+
 Every place has a matched evening painting. Over roughly fifty minutes, the sky, distance, sheltered foreground and water change at their own pace:
 
 - **Neon rain:** bright blue clouds give way to indigo, with neon and lantern reflections across the darkening rooftop pond.
@@ -71,7 +73,7 @@ The scene paints at a steady 30 frames a second, 60 during crossfades and ripple
 
 | Module | Responsibility |
 | --- | --- |
-| `src/scenes/edition.ts` | Scene catalogue, validated local dates, deterministic daily atmosphere, the Halloween season, its paintings and its words |
+| `src/scenes/edition.ts` | Scene catalogue, validated local dates, deterministic daily atmosphere, the Halloween and midwinter seasons, their paintings and Halloween's words |
 | `src/scenes/renderer.ts` | Paintings, water, light, weather, small events, transitions and ripples |
 | `src/scenes/frame-budget.ts` | Steady, smooth and still frame rates |
 | `src/scenes/small-window.ts` | The small window (Document Picture-in-Picture): moves the scene's canvas in and back, with its Listen button |

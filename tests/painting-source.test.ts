@@ -49,8 +49,8 @@ describe('painting sources',()=>{
     expect(retry.requested).toEqual(['/scenes/neon-rain.avif']);
   });
   it.each(SCENE_IDS)('%s ships every painting finished, in both tiers and both formats',scene=>{
-    const place=SCENES[scene];
-    for(const name of [place.image,place.eveningImage,place.halloween!.image,place.halloween!.eveningImage])
+    const place=SCENES[scene],pairs=[place,place.halloween,place.midwinter].filter(pair=>pair!==undefined);
+    for(const name of pairs.flatMap(pair=>[pair.image,pair.eveningImage]))
       for(const tier of ['base','full'] as const)for(const format of PAINTING_FORMATS)
         expect(existsSync(`public${paintingUrl(name,format,tier)}`)).toBe(true);
   });
