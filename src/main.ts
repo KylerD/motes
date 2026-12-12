@@ -149,7 +149,9 @@ function updatePlayer() {
     set(button.querySelector('path')!,'d',playing?'M8 5v14M16 5v14':'m9 5 11 7-11 7Z');
   }
   text('listen-label',starting?'Tuning in…':playing?'Pause':listened?'Resume':'Listen');
-  text('track-title',track.title);
+  // A phone shows only the name; what follows the interpunct stays in the text for assistive technology.
+  const [name]=track.title.split(' · ');
+  text('track-name',name);text('track-variation',track.title.slice(name.length));attribute('track-title','title',track.title);
   text('track-detail',switchingStyle?'Tuning into your music…':starting?(track.style==='synthwave'?'Warming up the synths…':'Preparing the piano…'):!listened?'An hour, unfolding here':`${voice} · ${session.chapter}`);
   attribute('track-detail','title',`${voice} · ${session.chapter}${preferences.mode==='ambient'?' · Without drums':''}`);
   const environment=previewSeconds===undefined?audio.environment:sessionAt(createSession(current.seed,current.scene,'lofi',current.season),previewSeconds);
