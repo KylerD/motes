@@ -224,7 +224,7 @@ class Wash(NamedTuple):
 
 
 class Spared(NamedTuple):
-    """Hues the shared inks ease less: `amount` of the way back to the master's chroma, between two
+    """Hues the shared inks ease less: `amount` of the way back to the brushed picture's chroma, between two
     Lab hue angles (counter-clockwise, in degrees), fading in over `soft` degrees inside each end."""
     amount: float
     hues: tuple
@@ -251,7 +251,8 @@ def cover(region, h, w):
 
 
 def washed(img, key):
-    """The master in its own colour key. Every wash reads the master, so their order does not matter."""
+    """The master in its own colour key. Each wash takes its reach from the master and is laid over the
+    washes before it, so the order a key lists them in is part of the key."""
     if not key.washes:
         return img
     master = cv2.cvtColor(img, cv2.COLOR_RGB2Lab)
@@ -352,7 +353,8 @@ SEASONS = ('halloween', 'midwinter')
 
 
 def key_for(name):
-    """Every state of a place, its seasons included, takes the same key."""
+    """A place's seasonal paintings take the keys of its ordinary ones: an arrival its arrival's, an
+    evening its evening's. A season missing from SEASONS takes no key at all."""
     for evening in ('-night', '-dusk', *(f'-{season}-evening' for season in SEASONS)):
         if name.endswith(evening):
             return KEYS.get((name.removesuffix(evening), 'evening'), Key())
