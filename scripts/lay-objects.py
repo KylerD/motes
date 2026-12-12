@@ -12,8 +12,9 @@ else: a print on a wall changes, a small lamp goes missing. This takes only the 
 tool's attempts and leaves every other pixel as the master, so masks, crops and the matched evening
 state still line up, and an ordinary day's painting is still under the season's.
 
-The spec (kept beside the masters) names the objects once and, for each painting, which attempt each
-object comes from. An attempt must sit on its master pixel for pixel. Two kinds of object:
+The spec (kept beside the masters) names the objects once and, for each painting, the attempt each
+object comes from and the prompt that painted it. An attempt must sit on its master pixel for pixel.
+Two kinds of object:
 
 - thin: something drawn in thin strokes along a path, such as a paper chain. Its mask is the thin
   painted detail within `reach` pixels of the path that the master does not have, so the wall shows
@@ -21,6 +22,11 @@ object comes from. An attempt must sit on its master pixel for pixel. Two kinds 
 - solid: one filled thing in a box, such as a parcel. Its mask is the largest patch that changed in
   the box, filled. It is found on the first painting it appears in and kept for the rest, because a
   relight changes everything a little and only a direct edit of the master gives a clean outline.
+
+An object can be laid lower than its attempt painted it: `"drop": [[x0, d0], [x1, d1]]` beside the
+attempt's name lowers it by d0 pixels at x0, easing to d1 at x1, for a chain that hung across a lamp
+it should hang below while its far end stays pinned where it was. The object's paths say where it
+ends up.
 
 Masks are feathered by about a pixel. Each painting is written to art/scenes with its prompt and
 provenance embedded and in a JSON sidecar, like every other master. `<output>.laid.jpg` in the
@@ -84,7 +90,7 @@ def save_master(pixels, painting, spec, prompt):
         'tool': spec['tool'], 'client': spec['client'], 'mode': painting['mode'],
         'sourceAsset': f"art/scenes/{painting['master']}.png", 'sourceDimensions': {'width': pixels.shape[1], 'height': pixels.shape[0]},
         'generationDate': spec['generationDate'],
-        'laidOverMaster': {name: {'attempt': attempt, **spec['objects'][name]} for name, attempt in painting['take'].items()},
+        'laidOverMaster': {name: {**{key: source[key] for key in ('attempt', 'drop') if key in source}, **spec['objects'][name]} for name, source in painting['take'].items()},
         'assessment': painting['assessment'],
     }
     out = MASTERS / f"{painting['output']}.png"
@@ -104,23 +110,33 @@ def main():
         master = load(MASTERS / f"{painting['master']}.png")
         size = (master.shape[1], master.shape[0])
         result, outline, report = master.copy(), np.zeros(master.shape[:2], bool), []
-        for name, attempt_name in painting['take'].items():
-            thing, attempt = spec['objects'][name], load(attempts / attempt_name, size)
+        for name, source in painting['take'].items():
+            thing, attempt, under = spec['objects'][name], load(attempts / source['attempt'], size), master
+            if 'drop' in source:
+                (x0, d0), (x1, d1) = source['drop']
+                lean = (d1 - d0) / (x1 - x0)
+                lowered = np.float32([[1, 0, 0], [lean, 1, d0 - lean * x0]])
+                attempt, under = (cv2.warpAffine(image, lowered, size, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+                                  for image in (attempt, master))
             if thing['kind'] == 'thin':
-                mask = thin_mask(master, attempt, thing['paths'], thing['reach'])
+                mask = thin_mask(under, attempt, thing['paths'], thing['reach'])
                 if name in thin_before:
                     a, b = thin_before[name] > .5, mask > .5
                     report.append(f'{name} shares {(a & b).sum() / max(1, (a | b).sum()):.2f} of its pixels with the first painting')
                 thin_before.setdefault(name, mask)
             else:
                 if name not in kept:
-                    kept[name] = solid_mask(master, attempt, thing['box'])
+                    kept[name] = solid_mask(under, attempt, thing['box'])
                 mask = kept[name]
             result += mask[..., None] * (attempt - result)
             outline |= cv2.Canny((mask > .5).astype(np.uint8) * 255, 50, 150) > 0
             report.append(f'{name} {int((mask > .5).sum())} px')
         pixels = np.clip(result + .5, 0, 255).astype(np.uint8)
-        save_master(pixels, painting, spec, (attempts / painting['prompt']).read_text(encoding='utf-8').strip())
+        painted_by = {}
+        for name, source in painting['take'].items():
+            painted_by.setdefault(source['prompt'], []).append(name)
+        save_master(pixels, painting, spec, '\n\n'.join(
+            f"[{', '.join(names)}]\n{(attempts / file).read_text(encoding='utf-8').strip()}" for file, names in painted_by.items()))
         look = pixels.copy()
         look[outline] = (0, 255, 255)
         Image.fromarray(look).save(attempts / f"{painting['output']}.laid.jpg", quality=93)
