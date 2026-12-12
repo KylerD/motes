@@ -117,6 +117,7 @@ node scripts/verify-sessions.mjs
 node scripts/verify-small-window.mjs
 node scripts/verify-framing.mjs [directory]
 node scripts/verify-clip.mjs
+node scripts/capture-frames.mjs <day> <place> <directory> [minute ...]
 node scripts/render-clip.mjs [day] [place] [style]
 node scripts/render-music-preview.mjs [seconds] [out.wav] [seed] [place] [index] [style] [--headphones] [--scene-only] [--no-spots]
 node scripts/encode-ambience.mjs
@@ -127,6 +128,8 @@ node scripts/encode-ambience.mjs
 The two clip scripts need installed Chrome and ffmpeg/ffprobe on the PATH; clips land in `captures/clips/`.
 
 `verify-framing.mjs` checks the travelling frame on a phone and a portrait tablet, fixed framing on wide views, reduced motion, Still, and the caption and tagline stepping back while listening. It also lays out two sheets for judging a retuned journey by eye, in the directory it is given (`captures-framing/` by default): `phone-hour.jpg`, each place on a phone at minutes 0, 17, 33 and 50, and `phone-settled-before-after.jpg`. The journeys' numbers are in `src/scenes/framing.ts`.
+
+`capture-frames.mjs` takes frames of one place on one day at chosen listening minutes, on four desktop sizes and a phone, for looking at before a visual change ships: `node scripts/capture-frames.mjs 2026-12-19 snow captures/frames 0 30 55` (set `MOTES_URL` for a site other than the dev server at 127.0.0.1:5175). `VIEWS=phone,laptop` keeps it to those views and `ENGINE=webkit` uses the engine Safari is built on (`npx playwright install webkit` first). It works on the live site too: Listen is never pressed and nothing is counted.
 
 `npm run score` scores a change against the gates in [GOAL.md](GOAL.md): CPU in both music styles against a YouTube lofi stream (and again in a 2560×1440 window, where the full painting tier is drawn), first load on a slow phone, accessibility and link previews. `npm run score -- --full` also runs every check above. The CPU gate opens visible Chrome windows; installed Chrome is preferred. `--day 2026-10-31` measures CPU on another edition's day, and `--evening` holds the picture at its settled evening, so `npm run score -- --day 2026-10-31 --evening` prices the Halloween edition at its heaviest.
 
