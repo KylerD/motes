@@ -13,24 +13,35 @@ tool's attempts and leaves every other pixel as the master, so masks, crops and 
 state still line up, and an ordinary day's painting is still under the season's.
 
 The spec (kept beside the masters) names the objects once and, for each painting, the attempt each
-object comes from and the prompt that painted it. An attempt must sit on its master pixel for pixel.
+object comes from and the prompt that painted it. An attempt must sit on its master pixel for pixel;
+the image tool sometimes returns one a pixel or two narrower, and that is stretched back to fit.
 Two kinds of object:
 
 - thin: something drawn in thin strokes along a path, such as a paper chain. Its mask is the thin
   painted detail within `reach` pixels of the path that the master does not have, so the wall shows
-  through the gaps between links. It is found again for each painting, because a relight redraws it.
+  through the gaps between links. It is found again for each painting, because a relight redraws it,
+  and joined with the first painting's, because a relight can leave a link the colour of the wall
+  behind it and the link's inside would be lost.
 - solid: one filled thing in a box, such as a parcel. Its mask is the largest patch that changed in
   the box, filled. It is found on the first painting it appears in and kept for the rest, because a
   relight changes everything a little and only a direct edit of the master gives a clean outline.
 
-An object can be laid lower than its attempt painted it: `"drop": [[x0, d0], [x1, d1]]` beside the
-attempt's name lowers it by d0 pixels at x0, easing to d1 at x1, for a chain that hung across a lamp
-it should hang below while its far end stays pinned where it was. The object's paths say where it
-ends up.
+A thin object can be laid lower than its attempt painted it: `"drop": [[x0, d0], [x1, d1]]` beside
+the attempt's name lowers it by d0 pixels at x0 and d1 at x1, on one straight lean through both, for
+a chain that hung across a lamp it should hang below while its far end stays pinned where it was.
+The object's paths say where it ends up.
+
+A painting relit from another one names it as `relitFrom`, and its record then gives that as the
+source and the master as the lighting reference, as the other relit masters do.
+
+When there is no relight to take a solid object from, it can borrow another painting's attempt:
+`"lightFrom": "<the master that attempt was painted over>"` scales the object's colours by how the
+ground round it differs between that master and this one.
 
 Masks are feathered by about a pixel. Each painting is written to art/scenes with its prompt and
-provenance embedded and in a JSON sidecar, like every other master. `<output>.laid.jpg` in the
-attempts folder shows the masks' outlines over the result for a close look.
+provenance embedded and in a JSON sidecar, like every other master; a master this did not lay is
+never written over. `<output>.laid.jpg` in the attempts folder shows the masks' outlines over the
+result for a close look.
 """
 import json
 import sys
@@ -86,20 +97,24 @@ def solid_mask(master, attempt, box):
 
 
 def save_master(pixels, painting, spec, prompt):
+    master = f"art/scenes/{painting['master']}.png"
+    source = {'sourceAsset': f"art/scenes/{painting['relitFrom']}.png", 'lightingReference': master} if 'relitFrom' in painting else {'sourceAsset': master}
     provenance = {
         'tool': spec['tool'], 'client': spec['client'], 'mode': painting['mode'],
-        'sourceAsset': f"art/scenes/{painting['master']}.png", 'sourceDimensions': {'width': pixels.shape[1], 'height': pixels.shape[0]},
+        **source, 'sourceDimensions': {'width': pixels.shape[1], 'height': pixels.shape[0]},
         'generationDate': spec['generationDate'],
-        'laidOverMaster': {name: {**{key: source[key] for key in ('attempt', 'drop') if key in source}, **spec['objects'][name]} for name, source in painting['take'].items()},
+        'laidOverMaster': {name: {**{key: source[key] for key in ('attempt', 'drop', 'lightFrom') if key in source}, **spec['objects'][name]} for name, source in painting['take'].items()},
         'assessment': painting['assessment'],
     }
-    out = MASTERS / f"{painting['output']}.png"
+    out, record = MASTERS / f"{painting['output']}.png", MASTERS / f"{painting['output']}.png.json"
+    if out.exists() and not (record.exists() and 'laidOverMaster' in json.loads(record.read_text(encoding='utf-8'))):
+        raise SystemExit(f'{out.name} is a master this did not lay; it is left alone')
     text = PngInfo()
     text.add_itxt('prompt', prompt)
     text.add_itxt('provenance', json.dumps(provenance, ensure_ascii=False))
     Image.fromarray(pixels).save(out, pnginfo=text, optimize=True)
     sidecar = {'prompt': prompt, **provenance, 'outputFile': f'art/scenes/{out.name}', 'outputDimensions': provenance['sourceDimensions']}
-    Path(f'{out}.json').write_text(json.dumps(sidecar, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    record.write_text(json.dumps(sidecar, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
 
 def main():
@@ -113,6 +128,8 @@ def main():
         for name, source in painting['take'].items():
             thing, attempt, under = spec['objects'][name], load(attempts / source['attempt'], size), master
             if 'drop' in source:
+                if thing['kind'] != 'thin':
+                    raise SystemExit(f'{name} keeps the outline it was first found with, so it cannot be laid lower')
                 (x0, d0), (x1, d1) = source['drop']
                 lean = (d1 - d0) / (x1 - x0)
                 lowered = np.float32([[1, 0, 0], [lean, 1, d0 - lean * x0]])
@@ -120,14 +137,20 @@ def main():
                                   for image in (attempt, master))
             if thing['kind'] == 'thin':
                 mask = thin_mask(under, attempt, thing['paths'], thing['reach'])
+                if not (mask > .5).any():
+                    raise SystemExit(f"{name}: nothing painted along its paths in {source['attempt']}")
                 if name in thin_before:
                     a, b = thin_before[name] > .5, mask > .5
                     report.append(f'{name} shares {(a & b).sum() / max(1, (a | b).sum()):.2f} of its pixels with the first painting')
+                    mask = np.maximum(mask, thin_before[name])
                 thin_before.setdefault(name, mask)
             else:
                 if name not in kept:
                     kept[name] = solid_mask(under, attempt, thing['box'])
                 mask = kept[name]
+                if 'lightFrom' in source:
+                    around = (feathered(mask > .5, 12, 1.0) > .5) & (feathered(mask > .5, 3, 1.0) < .5)
+                    attempt = attempt * (master[around].mean(axis=0) / load(MASTERS / f"{source['lightFrom']}.png")[around].mean(axis=0))
             result += mask[..., None] * (attempt - result)
             outline |= cv2.Canny((mask > .5).astype(np.uint8) * 255, 50, 150) > 0
             report.append(f'{name} {int((mask > .5).sum())} px')
