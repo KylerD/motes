@@ -3,11 +3,12 @@
 # dependencies = ["numpy", "opencv-python-headless", "pillow"]
 # ///
 """The Motes finish: one painting pass over every painting, so each place reads as painted rather than
-generated, and the four places read as one set. Every state of a place (arrival, evening, Halloween)
-gets exactly the same treatment.
+generated, and the four places read as one set. The brush, inks, glow and paper are the same for
+every painting; beneath them a painting may carry a colour key of its own (below).
 
     uv run scripts/finish.py [name ...]    the masters in art/scenes -> finished PNGs in .cache/scenes/finished,
                                            <name> (base, 1672) and <name>@3840 (full)
+    uv run scripts/finish.py --base-only [name ...]    the base tier alone, for a look test: no upscaler needed
 
 Then `node scripts/encode-scenes.mjs` encodes the served tiers from the finished PNGs.
 
@@ -30,8 +31,35 @@ gouache (a radius-6 brush; lost the small lights and faces of things), watercolo
 edges; moved too far from the paintings) and ink and wash (indigo lines where tone turns; busy at
 1672). A first grade lifted the ink to 0.13 and every place went milky violet, like a faded print.
 
-All four steps work in place: nothing moves more than a few pixels, so masks, matched evening states,
-the water and the lights still line up.
+Each painting's own colour (KEYS, proposed on 12 December 2026 for Kyle to choose from; the strengths
+are not yet his pick). One set of inks for every place cost two things. It took the electricity out
+of Neon rain's arrival: the sky behind the towers and the pink edge of the wet roof lost about a
+third of their chroma. And the four evenings converged on indigo and amber, because the indigo ink pulls every
+dark towards violet, so timber went plum and grey stone mauve. A key answers that for one painting,
+by place and state, and a place's Halloween paintings take the keys of its ordinary ones:
+
+- washes: thin glazes on the master, under the brush, each falling on a range of tones and, where
+  tone alone cannot tell two things apart, inside a hand-placed region. Station evening: the cold
+  loses most of its colour and the timber returns to tobacco. Golden hour evening: bottle green in
+  the near woods and the pond under an apricot horizon, with the valley's blue-violet air left as
+  the inks make it. The last chapter evening: local colour only, petrol water that eases back to
+  blue at the horizon and a brighter silver path, with the sky and its violet slit out of every
+  wash's reach.
+- spared hues: colours the inks ease less. Neon rain's arrival gets cyan round through cobalt to hot
+  pink half way back to the master, measured on what the inks actually took (the ease and, on top
+  of it, the ink and paper endpoints), and nothing else moves.
+
+A painting with no key is finished exactly as before, byte for byte. Tried and declined: the app's
+water outline as the coast's mask (too tight; it left ultramarine water round the edge), choosing
+the meadow's blues by hue angle (purple blotches where the angle wraps), one green wash over the
+whole meadow (grey stones went a sickly mint, and sky and mountains merged), green through every
+distance of the meadow under a teal sky (too green beside the other three evenings: the valley lost
+its air), the coast's water one petrol from shore to horizon (the review wanted it bluer towards
+the horizon), and apricot by height and lightness alone (the upper sky and the mountain faces went
+mustard).
+
+Everything works in place: the brush moves nothing more than a few pixels and the keys change colour
+only, so masks, matched evening states, the water and the lights still line up.
 
 Tiers: base is the master's own 1672 width. Full is 3840: the master upscaled four times with
 Real-ESRGAN (realesrgan-ncnn-vulkan v0.2.5.0, BSD-3-Clause, run locally on the GPU; fetched into
@@ -49,6 +77,7 @@ import subprocess
 import urllib.request
 import zipfile
 from pathlib import Path
+from typing import NamedTuple
 
 import cv2
 import numpy as np
@@ -171,10 +200,167 @@ def kuwahara(img, r, sectors=8):
     return num / (den[..., None] + 1e-12)
 
 
-def finish(img):
-    """The gouache-light look at this image's width."""
+# ---- each painting's own colour -----------------------------------------------------------
+
+class Region(NamedTuple):
+    """A hand-placed polygon in picture coordinates (0-1 across and down), so it holds at every tier
+    and for every state of a place. `feather` softens its edge, as a fraction of the width."""
+    points: tuple
+    feather: float = 0.02
+
+
+class Wash(NamedTuple):
+    """One thin glaze laid on the master, under the brush.
+
+    It falls where every ramp in `tones` agrees, and inside `region` if it has one. A ramp names a
+    channel of the master (L, a, b in Lab, chroma C, or y down the picture, 0-1) and the values at
+    which the wash is absent and at full strength. Where it falls, the wash scales the colour (a, b)
+    by `chroma`, shifts it by `tint` and lifts the lightness by `light`."""
+    tones: dict
+    region: Region | None = None
+    chroma: tuple = (1.0, 1.0)
+    tint: tuple = (0.0, 0.0)
+    light: float = 0.0
+
+
+class Spared(NamedTuple):
+    """Hues the shared inks ease less: `amount` of the way back to the master's chroma, between two
+    Lab hue angles (counter-clockwise, in degrees), fading in over `soft` degrees inside each end."""
+    amount: float
+    hues: tuple
+    soft: float = 20.0
+
+
+class Key(NamedTuple):
+    """A painting's own colour: its washes, the hues the inks spare, and a region no wash reaches."""
+    washes: tuple = ()
+    spared: Spared | None = None
+    untouched: Region | None = None
+
+
+def smoothstep(value, absent, full):
+    t = np.clip((value - absent) / (full - absent), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def cover(region, h, w):
+    """How far each pixel lies inside a region, 0-1."""
+    mask = np.zeros((h, w), np.float32)
+    cv2.fillPoly(mask, [np.round(np.array(region.points) * (w, h)).astype(np.int32)], 1.0, cv2.LINE_AA)
+    return cv2.GaussianBlur(mask, (0, 0), region.feather * w)
+
+
+def washed(img, key):
+    """The master in its own colour key. Every wash reads the master, so their order does not matter."""
+    if not key.washes:
+        return img
+    master = cv2.cvtColor(img, cv2.COLOR_RGB2Lab)
+    h, w = master.shape[:2]
+    channels = {'L': master[..., 0], 'a': master[..., 1], 'b': master[..., 2], 'C': np.hypot(master[..., 1], master[..., 2]),
+                'y': np.broadcast_to(((np.arange(h, dtype=np.float32) + 0.5) / h)[:, None], (h, w))}
+    reachable = 1 - cover(key.untouched, h, w) if key.untouched else np.ones((h, w), np.float32)
+    out = master.copy()
+    for wash in key.washes:
+        weight = reachable * cover(wash.region, h, w) if wash.region else reachable
+        for channel, (absent, full) in wash.tones.items():
+            weight = weight * smoothstep(channels[channel], absent, full)
+        out[..., 0] += weight * wash.light
+        out[..., 1:] *= 1 + weight[..., None] * (np.array(wash.chroma, np.float32) - 1)
+        out[..., 1:] += weight[..., None] * np.array(wash.tint, np.float32)
+    return np.clip(cv2.cvtColor(out, cv2.COLOR_Lab2RGB), 0, 1)
+
+
+def spare(inked, brushed, spared):
+    """Hands the spared hues part of their chroma back after the inks, at the inked lightness and hue.
+    Chroma only ever returns: where the inks added colour, as in the indigo darks, nothing changes."""
+    if spared is None:
+        return inked
+    was, now = cv2.cvtColor(brushed, cv2.COLOR_RGB2Lab), cv2.cvtColor(inked, cv2.COLOR_RGB2Lab)
+    chroma = np.hypot(now[..., 1], now[..., 2]) + 1e-6
+    lost = np.maximum(np.hypot(was[..., 1], was[..., 2]) - chroma, 0)
+    start, end = spared.hues
+    past = (np.degrees(np.arctan2(was[..., 2], was[..., 1])) - start) % 360
+    span = (end - start) % 360
+    within = smoothstep(past, 0, spared.soft) * smoothstep(past, span, span - spared.soft)
+    now[..., 1:] *= (1 + spared.amount * within * lost / chroma)[..., None]
+    return np.clip(cv2.cvtColor(now, cv2.COLOR_Lab2RGB), INK, LIGHT)
+
+
+# Golden hour: where the pond mirrors the gap in the mountains.
+POND_SKY = Region(((.55, .83), (.60, .80), (.65, .83), (.66, .90), (.60, .94), (.54, .90)))
+
+# The last chapter. The sky ends crisply on the horizon, which the violet slit touches. The bay is
+# drawn generously, into the terrace, cliff, quay and flowers, because its wash only takes the blues;
+# the app's own water outline (src/scenes/edition.ts) is tighter and left blue water round its edge.
+COAST_SKY = Region(((.36, 0), (.76, 0), (.76, .3422), (.60, .3422), (.36, .3365)), feather=0.0012)
+BAY = Region(((.34, .32), (.752, .32), (.745, .343), (.70, .405), (.695, .428), (.752, .447), (.776, .482), (.886, .537),
+              (.95, .555), (1, .555), (1, .87), (.66, .87), (.64, .75), (.60, .70), (.47, .60), (.34, .56)), feather=0.006)
+SILVER_PATH = Region(((.588, .33), (.628, .33), (.652, .42), (.65, .54), (.625, .64), (.565, .64), (.548, .54), (.56, .42)), feather=0.015)
+CURTAIN = Region(((.265, 0), (.356, 0), (.352, .30), (.335, .47), (.345, .60), (.345, .75), (.262, .75), (.262, .50), (.27, .30)), feather=0.005)
+
+# A painting's own colour, by place and state, laid beneath the shared brush, inks, glow and paper.
+# A painting with no entry is finished by the shared steps alone.
+KEYS = {
+    # The owner's reference for this place was a saturated cobalt-and-fuchsia rainy city, and the
+    # shared ease took the electricity out of it: cyan round through cobalt to hot pink come half
+    # way back. The shelter's peach, skin tones and the lantern sit outside those hues.
+    ('neon-rain', 'arrival'): Key(spared=Spared(0.5, hues=(180, 350))),
+
+    # Cold, almost uncoloured blue-white snow and mountains against tobacco-brown timber and the
+    # café's warmth.
+    ('last-light-station', 'evening'): Key(washes=(
+        # the violet leaves everything the lamps do not reach,
+        Wash({'b': (12, -4), 'a': (34, 22)}, chroma=(0.35, 1.0)),
+        # and most of the blue leaves the cold
+        Wash({'b': (-2, -18)}, chroma=(0.3, 0.42), tint=(-2, 0)),
+        # the lit snow goes blue-white
+        Wash({'b': (-4, -22), 'L': (25, 60)}, light=6),
+        # timber the indigo ink turned plum goes back to tobacco
+        Wash({'b': (-6, 8), 'L': (60, 35)}, tint=(-2, 10)),
+    )),
+
+    # Bottle green in the near woods and the pond, under a narrow apricot horizon. The valley keeps
+    # its evening air: the mist, the mountains and the sky stay the smoky blue-violet of the shared
+    # inks. The stone lantern keeps its warmth, because no wash takes a warm colour.
+    ('golden-hour', 'evening'): Key(washes=(
+        # the dark blues of the near woods and the pond become bottle green; distance is lighter,
+        # so the green falls away with it, and it stops short of the peaks
+        Wash({'b': (-8, -22), 'L': (30, 20), 'a': (18, 12), 'y': (0.16, 0.34)}, chroma=(0.5, 0.55), tint=(-20, 28)),
+        # stone, bark and wood lean green rather than the ink's violet
+        Wash({'b': (10, -6), 'L': (58, 40), 'a': (22, 12), 'C': (18, 8)}, tint=(-6, 8)),
+        # the lit sky above the gap goes apricot, unless it is already as warm as the Halloween moon,
+        Wash({'b': (-36, -22), 'L': (38, 50), 'C': (45, 30), 'y': (0.34, 0.26)}, tint=(3, 26)),
+        # and so does its reflection
+        Wash({'b': (-36, -22), 'L': (26, 38), 'C': (45, 30)}, POND_SKY, tint=(3, 26)),
+    )),
+
+    # Local colour, not a grade: the violet slit between the islands and the clouds is the last of
+    # the sunset and stays as it is, over petrol-blue water with a brighter silver path.
+    ('the-last-chapter', 'evening'): Key(untouched=COAST_SKY, washes=(
+        # the water cools to petrol blue, deepest near the shore and easing back to blue at the
+        # horizon: the ramp starts above the water, so the horizon keeps about two fifths of the wash
+        Wash({'b': (-10, -26), 'a': (20, 15), 'L': (58, 42), 'y': (0.06, 0.70)}, BAY, chroma=(0.4, 0.5), tint=(-14, 3)),
+        # the path brightens to silver, except where it is gold under the Halloween moon
+        Wash({'L': (28, 50), 'b': (6, -6), 'a': (22, 12)}, SILVER_PATH, chroma=(0.5, 0.6), light=9),
+        # the curtain's cool folds take a little of that silver
+        Wash({'C': (22, 12), 'L': (22, 34)}, CURTAIN, chroma=(0.55, 1.0), tint=(0, -3), light=5),
+    )),
+}
+
+
+def key_for(name):
+    """Every state of a place, Halloween included, takes the same key."""
+    for evening in ('-halloween-evening', '-night', '-dusk'):
+        if name.endswith(evening):
+            return KEYS.get((name.removesuffix(evening), 'evening'), Key())
+    return KEYS.get((name.removesuffix('-halloween'), 'arrival'), Key())
+
+
+def finish(img, key=Key()):
+    """The gouache-light look at this image's width, over the painting's own colour key."""
     s = img.shape[1] / BASE
-    return on_paper(halation(grade(kuwahara(img, BRUSH * s)), s), s)
+    brushed = kuwahara(washed(img, key), BRUSH * s)
+    return on_paper(halation(spare(grade(brushed), brushed, key.spared), s), s)
 
 
 # ---- upscaling ----------------------------------------------------------------------------
@@ -255,6 +441,7 @@ def main():
     parser.add_argument('names', nargs='*', help='painting names (default: every master)')
     parser.add_argument('--masters', type=Path, default=MASTERS)
     parser.add_argument('--model', default=MODEL)
+    parser.add_argument('--base-only', action='store_true', help='finish the base tier alone, which needs no upscaler (for look tests)')
     args = parser.parse_args()
     FINISHED.mkdir(parents=True, exist_ok=True)
     masters = [args.masters / f'{n}.png' for n in args.names] or sorted(args.masters.glob('*.png'))
@@ -262,8 +449,10 @@ def main():
         src = load(master)
         if src.shape[1] != BASE:
             raise SystemExit(f'{master.name} is {src.shape[1]} px wide; masters are {BASE}')
-        save(finish(src), FINISHED / f'{master.stem}.png')
-        save(finish(full_tier(master, args.model)), FINISHED / f'{master.stem}@{FULL}.png')
+        key = key_for(master.stem)
+        save(finish(src, key), FINISHED / f'{master.stem}.png')
+        if not args.base_only:
+            save(finish(full_tier(master, args.model), key), FINISHED / f'{master.stem}@{FULL}.png')
         print('finished', master.stem)
 
 
