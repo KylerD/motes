@@ -22,10 +22,16 @@ const every=readdirSync(masters).filter(file=>file.endsWith('.png')).map(file=>f
 const unknown=named.filter(name=>!every.includes(name));
 if(unknown.length)throw new Error(`No master in ${masters} is called ${unknown.join(' or ')}`);
 const names=named.length?named:every;
-for(const name of names)for(const tier of TIERS) {
-  const file=painting(name+tier);
-  if(!existsSync(file)||statSync(file).mtimeMs<statSync(`${masters}/${name}.png`).mtimeMs)
-    throw new Error(`${file} is missing or older than its master. Run: uv run scripts/finish.py`);
+for(const name of names) {
+  for(const tier of TIERS) {
+    const file=painting(name+tier);
+    if(!existsSync(file)||statSync(file).mtimeMs<statSync(`${masters}/${name}.png`).mtimeMs)
+      throw new Error(`${file} is missing or older than its master. Run: uv run scripts/finish.py`);
+  }
+  // A look test (finish.py --base-only) remakes base alone, which leaves full in the look before it.
+  const [base,full]=TIERS.map(tier=>painting(name+tier));
+  if(statSync(full).mtimeMs<statSync(base).mtimeMs)
+    throw new Error(`${full} is older than ${base}, so the two tiers may not match. Run: uv run scripts/finish.py ${name}`);
 }
 
 for(const name of names)for(const tier of TIERS) {
