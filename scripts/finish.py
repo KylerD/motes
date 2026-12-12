@@ -349,18 +349,30 @@ KEYS = {
 }
 
 
+PLACES = ('neon-rain', 'golden-hour', 'last-light-station', 'the-last-chapter')
 SEASONS = ('halloween', 'midwinter')
+EVENINGS = ('-night', '-dusk', *(f'-{season}-evening' for season in SEASONS))
 
 
-def key_for(name):
+def placed(painting):
+    """A painting's place and state, read from its name: an arrival is <place> or <place>-<season>, an
+    evening <place>-night, <place>-dusk or <place>-<season>-evening. A name that fits none of those
+    stops the run: finished without a place, it would silently miss its place's colour key."""
+    evening = next((suffix for suffix in EVENINGS if painting.endswith(suffix)), None)
+    place = painting.removesuffix(evening) if evening else painting
+    if not evening:
+        for season in SEASONS:
+            place = place.removesuffix(f'-{season}')
+    if place not in PLACES:
+        raise SystemExit(f'{painting}.png is not a painting of a place the finish knows ({", ".join(PLACES)}). '
+                         'Add a new place to PLACES or a new season to SEASONS in scripts/finish.py.')
+    return place, 'evening' if evening else 'arrival'
+
+
+def key_for(painting):
     """A place's seasonal paintings take the keys of its ordinary ones: an arrival its arrival's, an
-    evening its evening's. A season missing from SEASONS takes no key at all."""
-    for evening in ('-night', '-dusk', *(f'-{season}-evening' for season in SEASONS)):
-        if name.endswith(evening):
-            return KEYS.get((name.removesuffix(evening), 'evening'), Key())
-    for season in SEASONS:
-        name = name.removesuffix(f'-{season}')
-    return KEYS.get((name, 'arrival'), Key())
+    evening its evening's."""
+    return KEYS.get(placed(painting), Key())
 
 
 def finish(img, key=Key()):
@@ -452,11 +464,11 @@ def main():
     args = parser.parse_args()
     FINISHED.mkdir(parents=True, exist_ok=True)
     masters = [args.masters / f'{n}.png' for n in args.names] or sorted(args.masters.glob('*.png'))
-    for master in masters:
+    keys = {master: key_for(master.stem) for master in masters}
+    for master, key in keys.items():
         src = load(master)
         if src.shape[1] != BASE:
             raise SystemExit(f'{master.name} is {src.shape[1]} px wide; masters are {BASE}')
-        key = key_for(master.stem)
         save(finish(src, key), FINISHED / f'{master.stem}.png')
         if not args.base_only:
             save(finish(full_tier(master, args.model), key), FINISHED / f'{master.stem}@{FULL}.png')
