@@ -31,12 +31,12 @@ gouache (a radius-6 brush; lost the small lights and faces of things), watercolo
 edges; moved too far from the paintings) and ink and wash (indigo lines where tone turns; busy at
 1672). A first grade lifted the ink to 0.13 and every place went milky violet, like a faded print.
 
-Each painting's own colour (KEYS, proposed on 12 December 2026 for Kyle to choose from; the strengths
-are not yet his pick). One set of inks for every place cost two things. It took the electricity out
+Each painting's own colour (KEYS, 12 December 2026; Kyle was shown the look tests and left the
+strengths as proposed). One set of inks for every place cost two things. It took the electricity out
 of Neon rain's arrival: the sky behind the towers and the pink edge of the wet roof lost about a
 third of their chroma. And the four evenings converged on indigo and amber, because the indigo ink pulls every
 dark towards violet, so timber went plum and grey stone mauve. A key answers that for one painting,
-by place and state, and a place's Halloween paintings take the keys of its ordinary ones:
+by place and state, and a place's seasonal paintings take the keys of its ordinary ones:
 
 - washes: thin glazes on the master, under the brush, each falling on a range of tones and, where
   tone alone cannot tell two things apart, inside a hand-placed region. Station evening: the cold
@@ -348,12 +348,17 @@ KEYS = {
 }
 
 
+SEASONS = ('halloween', 'midwinter')
+
+
 def key_for(name):
-    """Every state of a place, Halloween included, takes the same key."""
-    for evening in ('-halloween-evening', '-night', '-dusk'):
+    """Every state of a place, its seasons included, takes the same key."""
+    for evening in ('-night', '-dusk', *(f'-{season}-evening' for season in SEASONS)):
         if name.endswith(evening):
             return KEYS.get((name.removesuffix(evening), 'evening'), Key())
-    return KEYS.get((name.removesuffix('-halloween'), 'arrival'), Key())
+    for season in SEASONS:
+        name = name.removesuffix(f'-{season}')
+    return KEYS.get((name, 'arrival'), Key())
 
 
 def finish(img, key=Key()):
