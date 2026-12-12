@@ -1,11 +1,17 @@
-import {SCENES,SCENE_IDS,placePath,type SceneId} from '../scenes/edition';
+import {SCENES,SCENE_IDS,SEASONS,SEASON_STARTS,placePath,type SceneId} from '../scenes/edition';
 import {paintingUrl} from '../scenes/painting-source';
 
 /** Link previews are read by crawlers that never run the page, so every place is
  * built as its own static page carrying its own title, description, card and caption. */
 export const SITE='https://motes.sh';
 
-export interface PageMeta { title:string; description:string; path:string; image:string; imageAlt:string; painting?:string; caption?:{title:string;subtitle:string} }
+type SeasonalPainting=readonly [month:number,firstDay:number,painting:string];
+export interface PageMeta {
+  title:string; description:string; path:string; image:string; imageAlt:string;
+  /** The painting a place arrives to, and the one each of its seasons brings instead. */
+  painting?:{ordinary:string;seasonal:readonly SeasonalPainting[]};
+  caption?:{title:string;subtitle:string};
+}
 
 const descriptions:Record<SceneId,string>={
   rain:'A rooftop tea shelter above a rainy neon city. Stay an hour and it turns to evening, with warm lofi composed live in your browser.',
@@ -21,10 +27,14 @@ export function pageMeta(scene?:SceneId):PageMeta {
     path:'/',image:'/scenes/og/neon-rain.jpg',imageAlt:'A rainy neon rooftop shelter turning from blue hour to evening.',
   };
   const place=SCENES[scene];
+  const seasonal=SEASONS.flatMap((season):SeasonalPainting[]=>{
+    const paintings=place[season],{month,day}=SEASON_STARTS[season];
+    return paintings?[[month,day,paintingUrl(paintings.image,'avif')]]:[];
+  });
   return {
     title:`${place.name} · Motes`,description:descriptions[scene],path:placePath(scene),
     image:`/scenes/og/${place.slug}.jpg`,imageAlt:`${place.name}, from arrival to evening.`,
-    painting:paintingUrl(place.image,'avif'),caption:{title:place.title,subtitle:place.subtitle},
+    painting:{ordinary:paintingUrl(place.image,'avif'),seasonal},caption:{title:place.title,subtitle:place.subtitle},
   };
 }
 
@@ -40,6 +50,19 @@ const escape=(value:string)=>value.replace(/&/g,'&amp;').replace(/"/g,'&quot;').
 const setMeta=(html:string,attribute:'name'|'property',key:string,value:string)=>
   html.replace(new RegExp(`(<meta ${attribute}="${key}" content=")[^"]*(")`),`$1${escape(value)}$2`);
 
+/** A place page asks for its painting before the app loads. On a season's days that is the season's
+ * painting, and only the visitor's own date, or the day in the address, can tell, so the page chooses
+ * inline. A wrong choice costs one wasted download; tests/pages.test.ts holds it to the app's own. */
+function paintingPreload({ordinary,seasonal}:NonNullable<PageMeta['painting']>):string {
+  return '<script>(function(){'
+    +'var named=/[?&]day=\\d{4}-(\\d\\d)-(\\d\\d)(?:&|$)/.exec(location.search),now=new Date,'
+    +`month=named?+named[1]:now.getMonth()+1,date=named?+named[2]:now.getDate(),painting=${JSON.stringify(ordinary)};`
+    +`${JSON.stringify(seasonal)}.forEach(function(season){if(month===season[0]&&date>=season[1])painting=season[2]});`
+    +"var link=document.createElement('link');link.rel='preload';link.as='image';link.type='image/avif';"
+    +"link.setAttribute('fetchpriority','high');link.href=painting;document.head.appendChild(link)"
+    +'})()</script>';
+}
+
 /** Rewrites index.html's preview tags (and a place's caption) for one page. */
 export function withMeta(html:string,meta:PageMeta):string {
   let out=html.replace(/<title>[^<]*<\/title>/,`<title>${escape(meta.title)}</title>`)
@@ -51,7 +74,7 @@ export function withMeta(html:string,meta:PageMeta):string {
     ['name','twitter:image:alt',meta.imageAlt],
   ] as const)out=setMeta(out,attribute,key,value);
   // A place page knows its painting and its words before any script runs.
-  if(meta.painting)out=out.replace('</head>',`  <link rel="preload" as="image" href="${meta.painting}" type="image/avif" fetchpriority="high" />\n</head>`);
+  if(meta.painting)out=out.replace('</head>',`  ${paintingPreload(meta.painting)}\n</head>`);
   if(meta.caption)out=out.replace(/(<h2 id="scene-title">)[^<]*(<\/h2>)/,`$1${escape(meta.caption.title)}$2`)
     .replace(/(<p id="scene-subtitle">)[^<]*(<\/p>)/,`$1${escape(meta.caption.subtitle)}$2`);
   return out;

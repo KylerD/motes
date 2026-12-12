@@ -156,7 +156,8 @@ async function firstLoad(path) {
     return {path,ms,paintingKB:Math.round(painting/1024),totalKB:Math.round(bytes/1024)};
   } finally {await browser.close();}
 }
-const loads=[await firstLoad('/'),await firstLoad('/places/last-light-station/')];
+// A season's day too: its page must ask for the season's painting first, not the everyday one and then the season's.
+const loads=[await firstLoad('/'),await firstLoad('/places/last-light-station/'),await firstLoad('/places/last-light-station/?day=2026-12-19')];
 const slowest=loads.reduce((a,b)=>a.ms>b.ms?a:b),heaviest=Math.max(...loads.map(load=>load.paintingKB));
 gate('G3','First load',heaviest<=350&&slowest.ms<=2500,
   `${loads.map(load=>`${load.path} painting ${load.paintingKB} KB, ${load.totalKB} KB in total, on screen at ${(load.ms/1000).toFixed(2)} s`).join('; ')} (slow 4G, 4× CPU)`,{loads});

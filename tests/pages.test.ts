@@ -1,10 +1,22 @@
 import {describe,expect,it} from 'vitest';
 import {readFileSync,existsSync} from 'node:fs';
-import {SCENES,SCENE_IDS,placePath,sceneFromPath} from '../src/scenes/edition';
+import {SCENES,SCENE_IDS,arrivalImage,edition,placePath,sceneFromPath} from '../src/scenes/edition';
+import {paintingUrl} from '../src/scenes/painting-source';
 import {PAGES,SITE,madeMeta,pageMeta,sitemap,withMeta} from '../src/share/pages';
 
 const index=readFileSync('index.html','utf8');
 const tag=(html:string,attribute:string,name:string)=>new RegExp(`<meta ${attribute}="${name}" content="([^"]*)"`).exec(html)?.[1];
+
+interface Link { rel?:string; as?:string; type?:string; href?:string }
+/** The pictures a page asks the browser for before the app loads, at that address on that date. */
+function preloaded(html:string,search:string,today:string):Link[] {
+  const links:Link[]=[],now=new Date(`${today}T12:00:00`);
+  const page={createElement:()=>({setAttribute(){}}),head:{appendChild:(link:Link)=>links.push(link)}};
+  for(const [,code] of html.matchAll(/<script>([^<]*)<\/script>/g))new Function('location','document','Date',code)({search},page,function(){return now;});
+  return links.map(({rel,as,type,href})=>({rel,as,type,href}));
+}
+const DAYS=['2026-06-15','2026-10-23','2026-10-24','2026-10-31','2026-11-01','2026-12-18','2026-12-19','2026-12-31','2027-01-01'];
+const visits=SCENE_IDS.flatMap(scene=>DAYS.map(day=>({scene,day})));
 
 describe('place pages',()=>{
   it.each(SCENE_IDS)('%s has a stable shareable path',scene=>{
@@ -25,8 +37,15 @@ describe('place pages',()=>{
     expect(tag(html,'name','twitter:card')).toBe('summary_large_image');
     expect(tag(html,'name','twitter:image:alt')).toBe(meta.imageAlt);
     expect(html).toContain(`<link rel="canonical" href="${SITE}${placePath(scene)}" />`);
-    expect(html).toContain(`<link rel="preload" as="image" href="${SCENES[scene].image}.avif" type="image/avif" fetchpriority="high" />`);
     expect(existsSync(`public/scenes/og/${SCENES[scene].slug}.jpg`)).toBe(true);
+  });
+  it.each(visits)('$scene asks first for the painting it shows on $day',({scene,day})=>{
+    const painting=paintingUrl(arrivalImage(edition(day,scene)),'avif');
+    expect(preloaded(withMeta(index,pageMeta(scene)),'',day)).toEqual([{rel:'preload',as:'image',type:'image/avif',href:painting}]);
+  });
+  it.each(visits)('$scene asks first for the painting of $day when the address names that day',({scene,day})=>{
+    const painting=paintingUrl(arrivalImage(edition(day,scene)),'avif');
+    expect(preloaded(withMeta(index,pageMeta(scene)),`?ref=share&day=${day}`,'2026-10-28').map(link=>link.href)).toEqual([painting]);
   });
   it.each(SCENE_IDS)('%s says its own words before any script runs',scene=>{
     const html=withMeta(index,pageMeta(scene));
