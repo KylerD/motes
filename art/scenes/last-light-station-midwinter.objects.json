@@ -3,17 +3,12 @@
   "client": "Codex CLI 0.177.1 (gpt-6.3-astra)",
   "generationDate": "2026-12-12",
   "objects": {
-    "ticket chain in the left pane": {
-      "kind": "thin",
-      "reach": 9,
-      "paths": [[[29, 238], [34, 250], [37, 262], [41, 271], [56, 279], [67, 288], [84, 294], [98, 287], [103, 278]]]
-    },
-    "ticket chain in the right pane": {
+    "ticket chain": {
       "kind": "thin",
       "reach": 9,
       "paths": [[[148, 317], [155, 324], [165, 332], [180, 333], [200, 327], [212, 318], [225, 306], [237, 295], [230, 313], [230, 326], [229, 339], [229, 351], [229, 364], [229, 376], [229, 387]]]
     },
-    "parcel": { "kind": "solid", "box": [316, 590, 462, 682] }
+    "parcel": { "kind": "solid", "box": [255, 495, 335, 548] }
   },
   "paintings": [
     {
@@ -21,22 +16,21 @@
       "output": "last-light-station-midwinter-evening",
       "mode": "built-in seasonal edits; their objects laid over the evening master",
       "take": {
-        "ticket chain in the left pane": { "attempt": "evening-attempt-4.png", "prompt": "prompt-evening-lower-chain.md" },
-        "ticket chain in the right pane": { "attempt": "evening-attempt-4.png", "prompt": "prompt-evening-lower-chain.md", "drop": [[148, 28], [240, 0]] },
-        "parcel": { "attempt": "evening-attempt-3.png", "prompt": "prompt-evening.md" }
+        "ticket chain": { "attempt": "evening-attempt-4.png", "prompt": "prompt-evening-lower-chain.md", "drop": [[148, 28], [240, 0]] },
+        "parcel": { "attempt": "evening-attempt-11.png", "prompt": "prompt-evening-ledge.md" }
       },
-      "assessment": "Both attempts sit on the evening master with no shift. The chain's right-hand loop is laid lower than it was painted, by 28 pixels at the upright easing to none at the window frame, so the small lamp on the café wall hangs clear above it. Outside the chain and the parcel every pixel is the evening master's."
+      "assessment": "Both attempts sit on the evening master with no shift. The chain's brief asked for loops across both panes; only the right-hand loop and its loose end are taken, because the left-hand loop ran off the edge of a 16:10 screen and hid a shaded lamp. The loop is laid lower than it was painted, by 28 pixels at the upright easing to none at the window frame, so the small lamp on the café wall hangs clear above it. The parcel stands on the window ledge: a first version put it on the suitcase, where it hid the handle and sat under the page's headline on laptop screens. Outside the chain and the parcel every pixel is the evening master's."
     },
     {
       "master": "last-light-station",
+      "relitFrom": "last-light-station-midwinter-evening",
       "output": "last-light-station-midwinter",
-      "mode": "built-in lighting edit of the midwinter evening toward the arrival master; its objects laid over the arrival master",
+      "mode": "the chain from a built-in lighting edit of the midwinter evening toward the arrival master; the parcel is the evening's own, its colours scaled to the arrival's ledge; both laid over the arrival master",
       "take": {
-        "ticket chain in the left pane": { "attempt": "arrival-attempt-4.png", "prompt": "prompt-arrival.md" },
-        "ticket chain in the right pane": { "attempt": "arrival-attempt-4.png", "prompt": "prompt-arrival.md" },
-        "parcel": { "attempt": "arrival-attempt-4.png", "prompt": "prompt-arrival.md" }
+        "ticket chain": { "attempt": "arrival-attempt-4.png", "prompt": "prompt-arrival.md" },
+        "parcel": { "attempt": "evening-attempt-11.png", "prompt": "prompt-evening-ledge.md", "lightFrom": "last-light-station-night" }
       },
-      "assessment": "The relit chain and parcel sit where the evening's do. Outside them every pixel is the arrival master's."
+      "assessment": "The relit chain sits where the evening's does. The relight was made from an earlier lay of the midwinter evening, which still had the left-hand loop and a parcel on the suitcase; neither is taken. The parcel was not relit by the image tool: it is the evening's parcel with its colours scaled by how the ledge round it differs between the evening and arrival masters, which is little, because the café window lights that ledge at both hours. Outside the chain and the parcel every pixel is the arrival master's."
     }
   ]
 }
