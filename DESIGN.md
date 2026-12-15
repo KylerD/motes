@@ -228,3 +228,10 @@ The Sound & motion panel now contains three labelled native selects in the exist
 - **Don't** reintroduce organisms, names/stats, experiments, an Explore interface or dashboard density.
 - **Don't** start sound without a listening action or make ambient scene motion depend on music.
 - **Don't** replace the paintings with realistic rendering or toy-like procedural scenery.
+
+
+### Listening guides
+
+The three `/listen/` pages extend the made page's cream paper and ink masthead to a 1040px reading sheet. An editorial introduction pairs a short activity-led heading and amber place link with an existing painting cropped into a tall, softly arched window. On phones, the words and action come first and the picture becomes a wide scene. Quiet ruled rows suggest Sound & motion settings, followed by a short description, visible practical answers and ordinary links to the other guides and all four places. No animation, audio, new fonts or cards. The only script counts an anonymous pageview subject to the existing privacy controls.
+
+Find a place includes a small row of guide links above How Motes is made. Like the made link, they open a new tab, announced in their accessible names, so listening continues. The panel remains scrollable on short screens. The made page also offers the three links, without changing its existing disclosure wording.

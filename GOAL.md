@@ -262,3 +262,6 @@ Made on 3 Oct 2026:
 - Corrected FAD and its biases (arXiv 2311.01616).
 - Karpathy's autoresearch keep-or-discard loop.
 - Anthropic's guide to evals for AI agents (Jan 2026).
+
+
+The search entry pages introduced on 15 December 2026 are covered by `node scripts/verify-discovery.mjs` after a production build: no-JavaScript content and links, genuine canonical routes, no player downloads, three screen widths, accessibility and place-panel focus. G5 includes all static reading pages; G6 checks previews for all nine sitemap entries.

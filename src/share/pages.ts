@@ -14,16 +14,17 @@ export interface PageMeta {
 }
 
 const descriptions:Record<SceneId,string>={
-  rain:'A rooftop tea shelter above a rainy neon city. Stay an hour and it turns to evening, with warm lofi composed live in your browser.',
-  meadow:'A stone sanctuary in a golden meadow. Stay an hour and the sun gives way to lanterns and fireflies, with warm lofi composed live in your browser.',
-  snow:'A snowy mountain station with a warm café window. Stay an hour and the last light leaves the peaks, with warm lofi composed live in your browser.',
-  coast:'A reading nook above the bay at sunset. Stay an hour and the harbour turns silver-blue, with warm lofi composed live in your browser.',
+  rain:'Rain sounds and instrumental lofi above a neon city. Settle into work with music composed live in your browser. Free, with no account or adverts.',
+  meadow:'Instrumental lofi and meadow sounds in the last of the afternoon light. A quiet place to unwind, free in your browser with no account or adverts.',
+  snow:'Cosy winter study ambience at a snowy mountain station. Instrumental lofi, soft scene sounds and a warm café window. Free, with no account or adverts.',
+  coast:'Lofi music for reading in a nook above the bay. Instrumental music, gentle waves and a slowly changing evening. Free, with no account or adverts.',
 };
+const uses:Record<SceneId,string>={rain:'rainy lofi for working',meadow:'lofi and meadow sounds',snow:'cosy winter study ambience',coast:'lofi music for reading'};
 
 export function pageMeta(scene?:SceneId):PageMeta {
   if(!scene)return {
-    title:'Motes — warm lofi and living scenes',
-    description:'Beautiful living scenes and warm, jazzy lofi composed live in your browser, with a new atmosphere every day. A place to leave the world on quiet.',
+    title:'Motes — free lofi radio for reading, work and study',
+    description:'Free instrumental lofi and dreamy synthwave, composed live in your browser. Find a living scene for reading, work or study. No account or adverts.',
     path:'/',image:'/scenes/og/neon-rain.jpg',imageAlt:'A rainy neon rooftop shelter turning from blue hour to evening.',
   };
   const place=SCENES[scene];
@@ -32,7 +33,7 @@ export function pageMeta(scene?:SceneId):PageMeta {
     return paintings?[[month,day,paintingUrl(paintings.image,'avif')]]:[];
   });
   return {
-    title:`${place.name} · Motes`,description:descriptions[scene],path:placePath(scene),
+    title:`${place.name} — ${uses[scene]} · Motes`,description:descriptions[scene],path:placePath(scene),
     image:`/scenes/og/${place.slug}.jpg`,imageAlt:`${place.name}, from arrival to evening.`,
     painting:{ordinary:paintingUrl(place.image,'avif'),seasonal},caption:{title:place.title,subtitle:place.subtitle},
   };
@@ -45,6 +46,19 @@ export const madeMeta:PageMeta={
   path:'/made/',image:'/scenes/og/made.jpg',
   imageAlt:'The four Motes places side by side: a rainy rooftop, a golden meadow, a snowy station and a bay at sunset.',
 };
+
+/** Small, static listening guides. No player code or sound is loaded here. */
+export const LISTENING_PAGES:readonly PageMeta[]=[
+  {title:'Lofi music for reading — a quiet corner by the sea · Motes',
+    description:'Free lofi music for reading, with no lyrics or adverts. Settle into a coastal reading nook with gentle waves, warm piano and a slowly changing evening.',
+    path:'/listen/reading/',image:'/scenes/og/the-last-chapter.jpg',imageAlt:'A coastal reading nook turning from sunset to a silver-blue evening.'},
+  {title:'Rainy lofi for working — rain above the city · Motes',
+    description:'Free rainy lofi for working, with instrumental music and rooftop rain sounds. Find your own balance of beats and ambience. No account or adverts.',
+    path:'/listen/rainy-work/',image:'/scenes/og/neon-rain.jpg',imageAlt:'A sheltered rooftop above a rainy neon city, from blue hour to evening.'},
+  {title:'Cosy winter study ambience — a snowy station · Motes',
+    description:'Free cosy winter study ambience: instrumental lofi, a snowy mountain station and a warm café window. Settle in without lyrics, accounts or adverts.',
+    path:'/listen/winter-study/',image:'/scenes/og/last-light-station.jpg',imageAlt:'A snowy mountain station and its warm café window as evening settles.'},
+];
 
 const escape=(value:string)=>value.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const setMeta=(html:string,attribute:'name'|'property',key:string,value:string)=>
@@ -82,8 +96,8 @@ export function withMeta(html:string,meta:PageMeta):string {
   return out;
 }
 
-/** Every page a search engine should know: home, the four places and How Motes is made. */
-export const PAGES:readonly PageMeta[]=[pageMeta(),...SCENE_IDS.map(scene=>pageMeta(scene)),madeMeta];
+/** Every canonical page: home, four places, How Motes is made and three listening guides. */
+export const PAGES:readonly PageMeta[]=[pageMeta(),...SCENE_IDS.map(scene=>pageMeta(scene)),madeMeta,...LISTENING_PAGES];
 
 export function sitemap():string {
   const urls=PAGES.map(page=>`  <url><loc>${SITE}${page.path}</loc></url>`).join('\n');
