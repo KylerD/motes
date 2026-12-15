@@ -12,7 +12,7 @@ const guides=[
 ];
 const server=await preview({preview:{host:'127.0.0.1',port:0},logLevel:'error'});
 const base=server.resolvedUrls.local[0].replace(/\/$/,'');
-const browser=await chromium.launch(),errors=[],localLinks=new Set();
+const browser=await chromium.launch({args:['--mute-audio']}),errors=[],localLinks=new Set();
 mkdirSync('captures-discovery',{recursive:true});
 try {
   const noScript=await browser.newContext({javaScriptEnabled:false});
@@ -24,6 +24,8 @@ try {
     assert.equal(await reader.locator('link[rel="canonical"]').getAttribute('href'),`https://motes.sh${guide.path}`);
     const links=await reader.locator('a[href]').evaluateAll(anchors=>anchors.map(a=>a.getAttribute('href')));
     for(const link of links.filter(link=>link.startsWith('/')))localLinks.add(link.split('?')[0]);
+    for(const link of links.filter(link=>link.startsWith('/places/')))
+      assert.equal(new URL(link,base).searchParams.get('ref'),guide.ref,'Every place arrival keeps its source guide');
     assert.equal(await reader.locator('.listen-link').getAttribute('href'),`/places/${guide.place}/?ref=${guide.ref}`);
     await reader.locator('.listen-link').click();
     assert.equal(new URL(reader.url()).pathname,`/places/${guide.place}/`);
@@ -65,6 +67,12 @@ try {
       assert.equal(await link.evaluate(element=>element===document.activeElement),true);
       assert.equal(await link.getAttribute('target'),'_blank');
       assert.equal(await link.getAttribute('rel'),'noopener');
+      await link.press('Space');
+      assert.equal(await page.evaluate(()=>window.__motes.radio.contextState),'uninitialized','Space on a link must not trigger the player shortcut');
+      const [opened]=await Promise.all([page.waitForEvent('popup'),link.press('Enter')]);
+      await opened.waitForLoadState();
+      assert.equal(await opened.locator('h1').textContent(),guide.heading,'Enter opens the selected guide');
+      await opened.close();
     }
     const panelViolations=(await new AxeBuilder({page}).analyze()).violations.filter(v=>v.impact==='serious'||v.impact==='critical');
     assert.deepEqual(panelViolations.map(v=>v.id),[],`Place panel at ${viewport.width}px`);

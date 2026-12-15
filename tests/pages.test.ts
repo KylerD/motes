@@ -88,6 +88,7 @@ describe('search',()=>{
     expect(meta).toBeDefined();
     expect(withMeta(html,meta!)).toBe(html);
     expect(html).toContain(`href="${placePath(guide.scene)}?ref=${guide.ref}"`);
+    for(const scene of SCENE_IDS)expect(html).toContain(`href="${placePath(scene)}?ref=${guide.ref}"`);
     expect(html).toMatch(/<h1>[^<]+<\/h1>/);
     expect(html).not.toContain('/src/main.ts');
     expect(existsSync(`public${meta!.image}`)).toBe(true);
