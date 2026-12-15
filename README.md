@@ -35,6 +35,12 @@ A dedicated Web Audio look-ahead clock schedules music independently of renderin
 
 On browsers supporting the Audio Session API, Listen requests the music playback category before starting audio so iOS Silent Mode does not mute the radio. Older iOS versions without that API may still require Silent Mode to be turned off.
 
+## Finding a place to listen
+
+Three static listening guides introduce Motes through a particular use: [reading](https://motes.sh/listen/reading/), [rainy work](https://motes.sh/listen/rainy-work/) and [winter study](https://motes.sh/listen/winter-study/). Each has practical sound suggestions, plain answers and a direct link to its place. They reuse the existing paintings and typefaces, load no player or audio code, and work without JavaScript. Their small pageview script uses the same privacy-aware measurement as the radio; place arrivals carry a guide reference.
+
+`src/share/pages.ts` supplies all nine canonical pages and their previews to the build and sitemap. Listening guides live in `listen/` as Vite HTML entries. After changing them, run `npm test`, `npm run build` and `node scripts/verify-discovery.mjs` for production routes, no-script navigation, mobile layouts and accessibility. The score also scans each reading page and every sitemap preview.
+
 ## Living scenes, daily editions
 
 The four paintings are authored assets, not new AI images generated each day. Each date changes the selected place and its seed for music, weather intensity, wind, light and event timing. Water reflections move; rain makes ripples, snow drifts, steam curls above cups, butterflies and distant birds pass through. A tap inside painted water makes a ripple. Reduced-motion preference starts with the scene still, independently of the radio.

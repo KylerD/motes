@@ -6,6 +6,11 @@ import {PAGES,SITE,madeMeta,pageMeta,sitemap,withMeta} from '../src/share/pages'
 
 const index=readFileSync('index.html','utf8');
 const tag=(html:string,attribute:string,name:string)=>new RegExp(`<meta ${attribute}="${name}" content="([^"]*)"`).exec(html)?.[1];
+const guides=[
+  {path:'/listen/reading/',scene:'coast',ref:'reading-guide'},
+  {path:'/listen/rainy-work/',scene:'rain',ref:'rainy-work-guide'},
+  {path:'/listen/winter-study/',scene:'snow',ref:'winter-study-guide'},
+] as const;
 
 interface Link { rel?:string; as?:string; type?:string; href?:string }
 /** The pictures a page asks the browser for before the app loads, at that address on that date. */
@@ -77,9 +82,26 @@ describe('place pages',()=>{
 });
 
 describe('search',()=>{
+  it.each(guides)('$path is a static entry point with a matching place and preview',guide=>{
+    const html=readFileSync(`.${guide.path}index.html`,'utf8');
+    const meta=PAGES.find(page=>page.path===guide.path);
+    expect(meta).toBeDefined();
+    expect(withMeta(html,meta!)).toBe(html);
+    expect(html).toContain(`href="${placePath(guide.scene)}?ref=${guide.ref}"`);
+    for(const scene of SCENE_IDS)expect(html).toContain(`href="${placePath(scene)}?ref=${guide.ref}"`);
+    expect(html).toMatch(/<h1>[^<]+<\/h1>/);
+    expect(html).not.toContain('/src/main.ts');
+    expect(existsSync(`public${meta!.image}`)).toBe(true);
+    for(const other of guides.filter(other=>other.path!==guide.path))expect(html).toContain(`href="${other.path}"`);
+  });
+  it('links the guides from existing pages without requiring script',()=>{
+    for(const html of [index,readFileSync('made/index.html','utf8')])
+      for(const guide of guides)expect(html).toContain(`href="${guide.path}"`);
+  });
   it('lists every page in the sitemap at its canonical address',()=>{
     const locs=[...sitemap().matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
-    expect(locs).toEqual([`${SITE}/`,...SCENE_IDS.map(scene=>`${SITE}${placePath(scene)}`),`${SITE}/made/`]);
+    expect(locs).toEqual([`${SITE}/`,...SCENE_IDS.map(scene=>`${SITE}${placePath(scene)}`),`${SITE}/made/`,...guides.map(guide=>`${SITE}${guide.path}`)]);
+    expect(new Set(locs).size).toBe(locs.length);
     expect(PAGES.map(page=>`${SITE}${page.path}`)).toEqual(locs);
   });
   it('points crawlers at the sitemap',()=>{

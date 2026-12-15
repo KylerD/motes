@@ -320,7 +320,7 @@ $('bring-back').addEventListener('click',()=>small?.close());
 document.addEventListener('keydown',e=>{
   const target=e.target as HTMLElement;
   if(e.key==='Escape'){if(openPanel)closePanels();else if(quiet)setQuiet(false);return;}
-  if(target.closest('input,select,button')||target.isContentEditable)return;
+  if(target.closest('input,select,button,a[href]')||target.isContentEditable)return;
   if(e.code==='Space'){e.preventDefault();void toggleListening();}
 });
 if('mediaSession' in navigator) {
