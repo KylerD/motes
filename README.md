@@ -84,8 +84,8 @@ The scene paints at a steady 30 frames a second, 60 during crossfades and ripple
 | `src/share/pages.ts`, `vite.config.ts`, `public/robots.txt` | Per-place pages with their own link previews and captions, built beside the home page; the made page's preview; `sitemap.xml` and the site name for search |
 | `made/` | How Motes is made: a static reading page with no app bundle, linked from the place browser |
 | `src/share/link.ts` | Share links and messages for the current place |
-| `src/clip/` | Clip timeline, offline music, overlays, H.264/AAC encoding and the export job |
-| `src/measure/` | Weekly engaged listening, visit milestones and cookieless PostHog events |
+| `src/clip/` | The share panel's clip controls, and the clip itself: timeline, offline music, overlays, H.264/AAC encoding and the export job |
+| `src/measure/` | The weekly listening meter and its record, visit milestones and cookieless PostHog events |
 | `src/scenes/session-effects.ts` | Gradual evening light, train, boat, birds, butterflies and fireflies |
 | `src/scenes/scene-light.ts` | Lighting arcs and spatial masks for all four places; cached painting compositing |
 | `src/scenes/meadow-light.ts` | Meadow timing for sunlight, lantern light and fireflies |
@@ -96,7 +96,9 @@ The scene paints at a steady 30 frames a second, 60 during crossfades and ripple
 | `src/music/ambience.ts`, `src/music/ambience-maps.ts` | Recorded scene sounds: loading, beds, spots, panning, the evening arc, and each place's sound map |
 | `src/music/synthwave/` | Authored synthwave vocabulary, deterministic song planning/composition and synthesized voices |
 | `src/music/audio.ts` | Playback clock, track continuity, loading, volume and lifecycle |
-| `src/main.ts`, `src/style.css` | Listening interface, daily navigation, preferences and accessibility |
+| `src/preferences.ts` | The listener's saved choices: levels, drums, music style and speakers or headphones |
+| `src/dom.ts`, `src/ease.ts` | Small shared helpers: page elements by id, and easing |
+| `src/main.ts`, `src/style.css` | Listening interface, daily navigation, panels and accessibility |
 
 The organism simulation, names, stats, experiments, lenses, save/rewind tools and all previous renderers have been removed. Git history preserves the earlier direction.
 
@@ -123,6 +125,8 @@ node scripts/render-clip.mjs [day] [place] [style]
 node scripts/render-music-preview.mjs [seconds] [out.wav] [seed] [place] [index] [style] [--headphones] [--scene-only] [--no-spots]
 node scripts/encode-ambience.mjs
 ```
+
+`npm test` type-checks the tests and the Vite configs before it runs them.
 
 `encode-ambience.mjs` rebuilds the scene recordings in `public/audio/ambience/` from their CC0 sources (downloaded once into `.cache/ambience/` and checked by hash). `verify-mix.mjs lofi rain` measures one place while calibrating.
 
