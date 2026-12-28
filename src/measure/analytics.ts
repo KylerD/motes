@@ -8,7 +8,7 @@ const browserDeclines=(navigator as Navigator & {globalPrivacyControl?:boolean})
 
 /** This week's listening record (see listening.ts), kept only while counting is on. */
 export const WEEK_KEY='motes-week';
-/** The listener's "stop counting" choice from How Motes is made. Remembering it is all it stores. */
+/** The listener's "stop counting" choice, still honoured in browsers that made it. Remembering it is all it stores. */
 const OPT_OUT_KEY='motes-counting';
 const readOptOut=()=>{try{return localStorage.getItem(OPT_OUT_KEY)==='off';}catch{return false;}};
 let optedOut=readOptOut();

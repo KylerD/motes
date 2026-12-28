@@ -10,8 +10,7 @@ Every image Motes serves is made from them, with no generation step:
 2. `scripts/encode-scenes.mjs` encodes, from the finished PNGs:
    - the `.avif` and `.webp` copies of both tiers in `public/scenes/` (`<name>` and `<name>@3840`);
    - `thumbs/` for the place list;
-   - `og/`, the link-preview cards, which blend each arrival painting into its evening painting from left to right and add the Motes wordmark;
-   - `made/`, the pictures on How Motes is made.
+   - `og/`, the link-preview cards, which blend each arrival painting into its evening painting from left to right and add the Motes wordmark.
 
 Run both whenever a master changes: `uv run scripts/finish.py && node scripts/encode-scenes.mjs`.
 

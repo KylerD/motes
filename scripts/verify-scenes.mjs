@@ -61,35 +61,8 @@ try {
   assert.equal(new URL(page.url()).searchParams.has('scene'),false,'Daily editions must not pin yesterday’s scene in the URL.');
   assert.deepEqual(await page.evaluate(()=>window.__motes.edition),edition);report.revisitableDates=true;
   await page.click('#scenes-toggle');await thumbnails(page);await settle(page);await page.screenshot({path:'captures-scenes/places-desktop.png'});
-  // How Motes is made opens beside the music, never in place of it.
-  assert.deepEqual(await page.locator('#made-link').evaluate(link=>[link.getAttribute('href'),link.target,link.rel]),['/made/','_blank','noopener']);
-  assert.equal(await page.getByRole('link',{name:'How Motes is made (opens in a new tab)'}).count(),1);
-  await page.keyboard.press('Escape');report.madeLink=true;
+  await page.keyboard.press('Escape');
   assert.ok((await page.evaluate(()=>window.__motes.rendering)).images<=4);
-
-  const made=await browser.newPage({viewport:{width:1440,height:960}});made.on('pageerror',error=>errors.push(error.message));
-  await made.goto(`${base}/made/`);await made.evaluate(()=>document.fonts.ready);
-  assert.equal(await made.locator('h1').textContent(),'How Motes is made');
-  await made.evaluate(()=>Promise.all([...document.images].map(image=>{image.loading='eager';return image.decode();})));
-  await made.screenshot({path:'captures-scenes/made-desktop.png',fullPage:true});
-  await made.setViewportSize({width:390,height:844});
-  assert.ok(await made.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'the made page must not scroll sideways on a phone');
-  await made.screenshot({path:'captures-scenes/made-mobile.png',fullPage:true});await made.close();report.madePage=true;
-  // Stop counting: the choice is remembered, the week record goes, and turning it back on starts afresh.
-  const optOut=await browser.newPage();optOut.on('pageerror',error=>errors.push(error.message));
-  await optOut.goto(`${base}/made/`);await optOut.evaluate(()=>localStorage.setItem('motes-week',JSON.stringify({week:'2026-10-05',minutes:12,sent:false,first:'2026-09-28'})));
-  await optOut.reload();
-  assert.equal(await optOut.textContent('#counting-status'),'Motes counts listening in this browser.');
-  await optOut.getByRole('button',{name:'Stop counting my listening'}).click();
-  assert.deepEqual(await optOut.evaluate(()=>[localStorage.getItem('motes-counting'),localStorage.getItem('motes-week')]),['off',null]);
-  await optOut.reload();
-  assert.equal(await optOut.textContent('#counting-status'),'Motes doesn’t count listening in this browser.');
-  await optOut.getByRole('button',{name:'Count my listening again'}).click();
-  assert.equal(await optOut.evaluate(()=>localStorage.getItem('motes-counting')),null);await optOut.close();
-  const gpc=await browser.newPage();await gpc.addInitScript(()=>Object.defineProperty(navigator,'globalPrivacyControl',{get:()=>true}));
-  await gpc.goto(`${base}/made/`);
-  assert.equal(await gpc.textContent('#counting-status'),'Your browser asks not to be tracked, so Motes counts nothing here.');
-  assert.equal(await gpc.isHidden('#counting-toggle'),true);await gpc.close();report.countingSwitch=true;
 
   // The finish ships two tiers of every painting, encoded from the finished PNGs; the masters are not served.
   const masters=readdirSync('art/scenes').filter(file=>file.endsWith('.png')).map(file=>file.slice(0,-4));
