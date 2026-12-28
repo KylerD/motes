@@ -1,8 +1,7 @@
 import {SCENES,type SceneId} from './edition';
 import {meadowLightAt} from './meadow-light';
+import {smooth} from '../ease';
 
-const clamp=(x:number)=>Math.max(0,Math.min(1,x));
-const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
 type Regions=readonly [sky:number,distance:number,foreground:number,water:number];
 type Timing=readonly [start:number,duration:number];
 

@@ -58,11 +58,11 @@ export class SceneRenderer {
       this.observer.observe(canvas);
     }
   }
-  /** Dimensions arrive before the pixels, so a painting is ready only once it has fully loaded. */
   /** The current edition's arrival painting, once it is the one in the cache. */
   private get arrival() { const cached=this.images.get(this.edition.scene); return cached?.source===arrivalImage(this.edition)?cached.image:undefined; }
   private get evening() { const cached=this.evenings.get(this.edition.scene); return cached?.source===eveningImage(this.edition)?cached.image:undefined; }
   private get pair() { return `${arrivalImage(this.edition)}|${eveningImage(this.edition)}`; }
+  /** Dimensions arrive before the pixels, so a painting is ready only once it has fully loaded. */
   get ready() { const image=this.arrival; return !!image?.complete&&!!image.naturalWidth; }
   get lightingFailed() {return this.eveningFailures.has(eveningImage(this.edition));}
   get failed() { return this.failures.has(arrivalImage(this.edition))||this.lightingFailed; }

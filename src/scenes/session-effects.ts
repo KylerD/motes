@@ -2,12 +2,11 @@ import type { ActiveEvent, SessionState } from '../session/session';
 import type { SceneId } from './edition';
 import {meadowLightAt} from './meadow-light';
 import {sceneLightAt} from './scene-light';
+import {clamp,smooth} from '../ease';
 
 interface Position { x:number; y:number }
 interface SceneSpace { width:number; height:number; iw:number; point:(u:number,v:number)=>Position }
 const TAU=Math.PI*2;
-const clamp=(value:number)=>Math.max(0,Math.min(1,value));
-const smooth=(value:number)=>{const t=clamp(value);return t*t*(3-2*t);};
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 
 function polygon(ctx:CanvasRenderingContext2D,points:Position[],color:string):void {

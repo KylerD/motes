@@ -1,8 +1,6 @@
+import {smooth} from '../ease';
 import {SCENES,type SceneId} from './edition';
 import type {EventKind,SessionEvent} from '../session/session';
-
-const clamp=(x:number)=>Math.max(0,Math.min(1,x));
-const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
 
 /** A phone shows about a quarter of a painting's width. Its frame crosses the painting once in the listening
  * hour, too slowly to see: it rests at `from`, sets off at `leave` (seconds of the place's environment time, or

@@ -4,6 +4,8 @@ import {planSynthwave,synthTheme,type SynthArrangement} from '../music/synthwave
 import {composeSynthwave} from '../music/synthwave/composer';
 import type {MusicStyle} from '../music/composer';
 import type {Season} from '../scenes/edition';
+import {clamp,smooth} from '../ease';
+
 export interface SessionSlot<A=Arrangement> {index:number;start:number;duration:number;chapter:string;arrangement:A}
 export type EventKind='train'|'boat'|'birds'|'butterflies'|'shower'|'windows';
 export interface SessionEvent {kind:EventKind;start:number;duration:number}
@@ -12,7 +14,7 @@ export interface SessionPlan {seed:number;mood:Mood;style:'lofi';duration:number
 export interface SynthSessionPlan extends Omit<SessionPlan,'style'|'slots'> {style:'synthwave';slots:SessionSlot<SynthArrangement>[]}
 export type MusicSessionPlan=SessionPlan|SynthSessionPlan;
 /** `events` are the ones under way now; `planned` is the hour's whole list, for what waits on an event having passed. */
-export interface SessionState {elapsed:number;progress:number;chapter:string;caption:string;dusk:number;warmth:number;weather:number;lamps:number;events:ActiveEvent[];planned:readonly SessionEvent[]}
+export interface SessionState {elapsed:number;progress:number;chapter:string;dusk:number;warmth:number;weather:number;events:ActiveEvent[];planned:readonly SessionEvent[]}
 
 const chapters=['Arriving','Settling in','The long way home','Room to breathe','Lamplight','Stay a little longer'];
 const voices:KeyVoice[]=['upright','felt','upright','electric','upright','electric','vibes','upright','felt','felt','vibes','felt','electric','upright','vibes','upright','felt','upright'];
@@ -21,8 +23,6 @@ const halloweenVoices=voices.map((voice,i):KeyVoice=>i===3||i===17?'vibes':voice
 const tempos=[74,74,76,76,78,80,80,78,76,74,72,72,74,76,78,80,78,74];
 const energy=[.68,.7,.78,.85,.88,.94,.88,.8,.7,.55,.5,.58,.7,.8,.78,.8,.66,.5];
 const keySteps=[0,0,0,5,5,0,0,7,7,0,0,5,5,0,0,7,0,0];
-const clamp=(x:number)=>Math.max(0,Math.min(1,x));
-const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
 
 const forms:Record<string,FormName>={B:'beat-tape',H:'hook',L:'long',N:'nocturne'};
 /** Authored song shapes for the hour: 1128 bars each, no neighbours alike, nocturnes at 10 and 16, never on the train's track. */
@@ -108,13 +108,6 @@ export function composeSessionTrack(plan:MusicSessionPlan,index:number):Track {
   return track;
 }
 
-const captions:Record<Mood,string[]>={
-  rain:['Rain on the rooftops','A city settling down','A passing shower','The rain begins to ease','Warm windows, blue streets','A quieter kind of night'],
-  meadow:['A slow golden afternoon','A breeze through the flowers','Clouds wandering home','The light turns to honey','Fireflies in the long grass','The last warmth of the day'],
-  snow:['Snowfall at the station','Warmth behind the windows','The evening train','The quiet after a goodbye','Lamps along the platform','Snow, and nowhere to hurry'],
-  coast:['A sea breeze at sunset','Pages turning slowly','A boat crossing the bay','The harbour grows quiet','Lamplight over the water','One more chapter, then another'],
-};
-
 /** How strongly an event shows (and sounds) at its progress: it eases in and out over its first and last eighth. */
 export const eventStrength=(progress:number)=>smooth(progress/.12)*smooth((1-progress)/.12);
 
@@ -122,7 +115,7 @@ export const eventStrength=(progress:number)=>smooth(progress/.12)*smooth((1-pro
 export function sessionAt(plan:MusicSessionPlan,seconds:number):SessionState {
   const elapsed=Math.max(0,Number.isFinite(seconds)?seconds:0),progress=clamp(elapsed/plan.duration);
   const slot=[...plan.slots].reverse().find(s=>s.start<=elapsed)??plan.slots[0];
-  const chapterIndex=Math.floor(slot.index/3),dusk=smooth((progress-.10)/.85);
+  const dusk=smooth((progress-.10)/.85);
   const events=plan.events.flatMap(event=>{
     const p=(elapsed-event.start)/event.duration;
     return p>=0&&p<1?[{kind:event.kind,progress:p,strength:eventStrength(p)}]:[];
@@ -130,8 +123,8 @@ export function sessionAt(plan:MusicSessionPlan,seconds:number):SessionState {
   const shower=events.find(e=>e.kind==='shower')?.strength??0;
   const weather=plan.mood==='rain'?.88+.38*Math.sin(Math.PI*progress)-.28*dusk+.36*shower
     :plan.mood==='snow'?.7+.62*smooth(progress/.7):.82+.16*Math.sin(Math.PI*progress)-.15*dusk;
-  return {elapsed,progress,chapter:elapsed>=plan.duration?'After hours':slot.chapter,caption:captions[plan.mood][chapterIndex],
-    dusk,warmth:Math.sin(Math.PI*progress)*.7,weather,lamps:smooth((progress-.25)/.55),events,planned:plan.events};
+  return {elapsed,progress,chapter:elapsed>=plan.duration?'After hours':slot.chapter,
+    dusk,warmth:Math.sin(Math.PI*progress)*.7,weather,events,planned:plan.events};
 }
 
 /** Scene sounds take their randomness from the edition's seed, never from the audio clock. Each sound has its own

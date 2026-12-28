@@ -1,3 +1,5 @@
+import { randomSource } from '../music/composer/random';
+
 export const SCENE_IDS = ['rain', 'meadow', 'snow', 'coast'] as const;
 export type SceneId = typeof SCENE_IDS[number];
 export type Point = readonly [number, number];
@@ -15,14 +17,10 @@ export const SCENES: Record<SceneId, Scene> = {
   coast: { name: 'The last chapter', slug: 'the-last-chapter', title: 'One more chapter.', subtitle: 'An evening with nowhere to go.', image: '/scenes/the-last-chapter', eveningImage: '/scenes/the-last-chapter-night', halloween: { image: '/scenes/the-last-chapter-halloween', eveningImage: '/scenes/the-last-chapter-halloween-evening' }, anchor: .56, color: '#152d40', weather: 'Waves below the window',
     water: [[.39,.353],[.728,.343],[.683,.428],[.749,.454],[.772,.49],[.884,.544],[.87,.725],[.758,.83],[.73,.763],[.683,.71],[.625,.687],[.59,.636],[.541,.612],[.495,.566],[.469,.498],[.44,.44]] },
 };
-export function hash(value: string): number {
+function hash(value: string): number {
   let n = 2166136261;
   for (let i = 0; i < value.length; i++) n = Math.imul(n ^ value.charCodeAt(i), 16777619);
   return n >>> 0;
-}
-export function random(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => { state += 0x6D2B79F5; let n = state; n = Math.imul(n ^ n >>> 15,n | 1); n ^= n + Math.imul(n ^ n >>> 7,n | 61); return ((n ^ n >>> 14) >>> 0) / 4294967296; };
 }
 export function localDay(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -59,7 +57,7 @@ export function edition(day = localDay(), scene?: SceneId): Edition {
   const safeDay = validDay(day) ? day : localDay();
   const ordinal = Math.floor(Date.parse(`${safeDay}T12:00:00Z`)/86400000);
   const place = scene ?? SCENE_IDS[((ordinal % 4)+4)%4];
-  const seed = hash(`motes-radio-1:${safeDay}:${place}`), rng = random(seed);
+  const seed = hash(`motes-radio-1:${safeDay}:${place}`), rng = randomSource(seed);
   const intensity = .45 + rng() * .65, wind = (rng()-.5)*.8, warmth = rng();
   const lights: Record<SceneId,string[]> = {
     rain: ['Blue hour, soft rain', 'A passing shower', 'City lights, late evening'],

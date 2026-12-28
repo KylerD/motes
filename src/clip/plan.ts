@@ -1,3 +1,4 @@
+import {smooth} from '../ease';
 import type {Track} from '../music/composer';
 import {sessionAt,type MusicSessionPlan,type SessionState} from '../session/session';
 
@@ -14,9 +15,6 @@ export const CLIP={
   videoBitrate:4e6,audioBitrate:160e3,sampleRate:48000,
 } as const;
 export const FRAMES=CLIP.seconds*CLIP.fps;
-
-const clamp=(x:number)=>Math.max(0,Math.min(1,x));
-const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
 
 export interface ClipFrame {time:number;listening:number;pan:number;title:number}
 

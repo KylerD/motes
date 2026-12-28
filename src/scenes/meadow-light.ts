@@ -1,5 +1,4 @@
-const clamp=(x:number)=>Math.max(0,Math.min(1,x));
-const smooth=(x:number)=>{const t=clamp(x);return t*t*(3-2*t);};
+import {smooth} from '../ease';
 
 /** Light leaves the clearing before the blue hour reaches the water. */
 export function meadowLightAt(seconds:number) {
