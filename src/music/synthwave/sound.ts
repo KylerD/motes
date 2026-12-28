@@ -1,4 +1,4 @@
-import type { ScoreEvent } from '../composer';
+import type { Instrument, ScoreEvent } from '../composer';
 import type { SoundGraph } from '../sound';
 import { synthEcho } from './effects';
 
@@ -7,10 +7,34 @@ export interface SynthVoice {
   gain: GainNode; nodes: AudioNode[]; end: number;
 }
 
+type Tonal = 'pad' | 'arp' | 'lead' | 'synth-chord' | 'synth-bass';
+/** How a tonal voice is built: levels of its oscillators, seconds of its envelope, hertz of its filter. */
+interface Timbre {
+  wave: OscillatorType; detune: number; body: number;
+  amplitude: number; attack: number; release: number;
+  /** What is left of the peak by the end of the written note. */
+  sustain: number;
+  q: number;
+  /** Where the filter starts and where it moves to, by the event's brightness (0–1). */
+  cutoff: (brightness: number) => [from: number, to: number];
+}
+const mellow = (brightness: number): [number, number] => { const open = 1500 + brightness * 2400; return [open, open * .65]; };
+const TIMBRES: Record<Tonal, Timbre> = {
+  pad: { wave: 'sawtooth', detune: -8, body: .6, amplitude: .11, attack: .65, release: 2.4, sustain: .85, q: .5,
+    cutoff: brightness => { const open = 1000 + brightness * 1900; return [open * .6, open]; } },
+  arp: { wave: 'square', detune: 0, body: 1, amplitude: .12, attack: .005, release: .2, sustain: .25, q: .85,
+    cutoff: brightness => [1600 + brightness * 3400, 700] },
+  lead: { wave: 'sawtooth', detune: -7, body: .7, amplitude: .14, attack: .03, release: .48, sustain: .78, q: .5, cutoff: mellow },
+  'synth-chord': { wave: 'sawtooth', detune: -7, body: .7, amplitude: .1, attack: .012, release: .24, sustain: .78, q: .5, cutoff: mellow },
+  'synth-bass': { wave: 'sawtooth', detune: 0, body: 1, amplitude: .28, attack: .004, release: .035, sustain: .65, q: 1.1,
+    cutoff: brightness => [650 + brightness * 1500, 200 + brightness * 160] },
+};
+const isTonal = (instrument: Instrument): instrument is Tonal => instrument in TIMBRES;
+
 /** Every source is returned to the shared lifecycle owner, including detuned partners. */
 export function synthVoice(graph: SoundGraph, event: ScoreEvent, time: number, secondsPerBeat: number): SynthVoice | undefined {
   const kind = event.instrument;
-  if (!['pad', 'arp', 'lead', 'synth-chord', 'synth-bass', 'synth-kick', 'synth-snare', 'synth-hat'].includes(kind)) return;
+  if (!isTonal(kind) && kind !== 'synth-kick' && kind !== 'synth-snare' && kind !== 'synth-hat') return;
   const { context } = graph, gain = context.createGain();
   const nodes: AudioNode[] = [gain], auxiliary: AudioScheduledSourceNode[] = [];
   const duration = event.duration * secondsPerBeat;
@@ -46,46 +70,42 @@ export function synthVoice(graph: SoundGraph, event: ScoreEvent, time: number, s
       gain.gain.exponentialRampToValueAtTime(level * .0001, time + .27); end = time + .3;
     } else {
       const filter = context.createBiquadFilter(); filter.type = 'lowpass'; nodes.push(filter);
-      const pad = kind === 'pad', bass = kind === 'synth-bass', arp = kind === 'arp', chord = kind === 'synth-chord';
-      const brightness = Math.max(0, Math.min(1, event.brightness ?? .65));
-      oscillator.type = arp ? 'square' : 'sawtooth'; oscillator.frequency.value = frequency;
-      oscillator.detune.value = pad ? -8 : bass || arp ? 0 : -7;
+      const timbre = TIMBRES[kind];
+      oscillator.type = timbre.wave; oscillator.frequency.value = frequency; oscillator.detune.value = timbre.detune;
       // Oscillators at the same level share one mix.
       const mix = (amount: number, destination: AudioNode = filter): AudioNode => {
         if (amount === 1) return destination;
         const node = context.createGain(); node.gain.value = amount; node.connect(destination); nodes.push(node);
         return node;
       };
-      const body = mix(pad ? .6 : chord || kind === 'lead' ? .7 : 1);
+      const body = mix(timbre.body);
       oscillator.connect(body); filter.connect(gain);
-      route(bass ? graph.bass : graph.synth);
+      route(kind === 'synth-bass' ? graph.bass : graph.synth);
       const partner = (type: OscillatorType, detune: number, destination: AudioNode, pitch = frequency) => {
         const oscillator = context.createOscillator();
         oscillator.type = type; oscillator.frequency.value = pitch; oscillator.detune.value = detune;
         oscillator.connect(destination); nodes.push(oscillator); auxiliary.push(oscillator);
       };
-      if (pad) {
+      if (kind === 'pad') {
         const soft = mix(.25);
         partner('sawtooth', 8, body); partner('triangle', -3, soft); partner('triangle', 3, soft);
-      } else if (kind === 'lead' || chord) {
+      } else if (kind === 'lead' || kind === 'synth-chord') {
         partner('sawtooth', 7, body); partner('triangle', 0, mix(.3));
-      } else if (bass) {
+      } else if (kind === 'synth-bass') {
         partner('sine', 0, mix(.32, gain), event.note >= 40 ? frequency / 2 : frequency);
       }
-      const amplitude = velocity * (pad ? .11 : bass ? .28 : arp ? .12 : chord ? .1 : .14);
-      const attack = pad ? .65 : bass ? .004 : arp ? .005 : chord ? .012 : .03;
-      const release = pad ? 2.4 : bass ? .035 : arp ? .2 : chord ? .24 : .48;
-      const dryEnd = time + duration + release + .02;
+      const { attack } = timbre, amplitude = velocity * timbre.amplitude;
+      const dryEnd = time + duration + timbre.release + .02;
       end = dryEnd;
       // Plucks repeat through their tempo's shared echo; a stop fades the echo with the notes.
       if (pluck) gain.connect(synthEcho(context, graph.synthEchoes, graph.synth, secondsPerBeat, dryEnd));
-      filter.Q.value = bass ? 1.1 : arp ? .85 : .5;
-      const high = pad ? 1000 + brightness * 1900 : bass ? 650 + brightness * 1500 : arp ? 1600 + brightness * 3400 : 1500 + brightness * 2400;
-      filter.frequency.setValueAtTime(pad ? high * .6 : high, time);
-      filter.frequency.exponentialRampToValueAtTime(pad ? high : bass ? 200 + brightness * 160 : arp ? 700 : high * .65, time + Math.max(attack, duration * .65));
+      const [from, to] = timbre.cutoff(Math.max(0, Math.min(1, event.brightness ?? .65)));
+      filter.Q.value = timbre.q;
+      filter.frequency.setValueAtTime(from, time);
+      filter.frequency.exponentialRampToValueAtTime(to, time + Math.max(attack, duration * .65));
       gain.gain.setValueAtTime(0, time);
       gain.gain.linearRampToValueAtTime(level * amplitude, time + Math.min(attack, duration * .4));
-      gain.gain.exponentialRampToValueAtTime(level * Math.max(.0002, amplitude * (pad ? .85 : bass ? .65 : arp ? .25 : .78)), time + duration);
+      gain.gain.exponentialRampToValueAtTime(level * Math.max(.0002, amplitude * timbre.sustain), time + duration);
       gain.gain.exponentialRampToValueAtTime(level * .0001, dryEnd - .01);
       // Arrive at true silence as the voice ends.
       gain.gain.setValueAtTime(0, dryEnd);
