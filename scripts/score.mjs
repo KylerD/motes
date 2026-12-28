@@ -3,7 +3,6 @@
 //
 //   npm run score                         build, tests and the fast gates (G2, G3, G5, G6)
 //   npm run score -- --full               also the whole browser, audio and clip verify suite (G1, G4, G6 clips)
-//   npm run score -- --refresh-reference  re-measure the YouTube tab this machine is compared with
 //   npm run score -- --strict             exit non-zero when any gate fails
 //   npm run score -- --headless           no visible windows (CPU figures then use software rendering)
 //   npm run score -- --day 2026-10-31     measure CPU on another edition's day, such as a seasonal one
@@ -84,11 +83,48 @@ const listen=async page=>{
   await page.click('#listen');await page.waitForFunction(()=>document.querySelector('#listen')?.getAttribute('aria-pressed')==='true',null,{timeout:30000});
   if(evening)await page.evaluate(()=>window.__motes.previewSession(3000,true));
 };
+// The reference must be the stream itself: ads cost more and would flatter Motes, so
+// only windows where the stream played from start to end count.
+const streaming=state=>/^playing \d+p$/.test(state);
+/** Lofi Girl's 24/7 stream: the tab Motes is meant to replace. */
+const youtubeTab=()=>cpuOf('https://www.youtube.com/watch?v=rFZHOHl-L8A',async page=>{
+  try{await page.locator('button:has-text("Accept all")').first().click({timeout:10000});}catch{/* No consent prompt in this region. */}
+  await page.waitForSelector('video',{timeout:30000});
+  const playing=()=>page.evaluate(()=>{const v=document.querySelector('video');return !!v&&!v.paused;});
+  // Ask the video to play rather than pressing the player's toggle, which would pause it.
+  for(let attempt=0;attempt<8&&!await playing();attempt++) {
+    await page.evaluate(()=>document.querySelector('video')?.play().catch(()=>{}));
+    await page.waitForTimeout(2500);
+  }
+  return ()=>page.evaluate(()=>{const v=document.querySelector('video');return v?`${v.paused?'paused':'playing'} ${v.videoHeight}p${document.querySelector('.ad-showing')?', ad':''}`:'no video';});
+},{warm:30,measure:60,reference:true,keep:streaming});
+// One reading of the stream says little: minutes apart on one machine it has cost 24% and 35% of a core.
+// So it is read before, between and after Motes' own readings, and Motes is held to the mean of all three.
+const readings=[];
+// A machine that can't reach YouTube (offline, or a sandbox that blocks it) still measures every other gate;
+// G2 then reports Motes' own CPU and stays unmeasured rather than guessing a reference.
+let unreachable;
+async function readYoutube() {
+  if(unreachable)return;
+  try {
+    for(let attempt=1;;attempt++) {
+      const reading=await youtubeTab();
+      if(reading.cleanWindows>=3){readings.push(reading);return;}
+      if(attempt===3)throw new Error(`The YouTube reference never played steadily (${reading.note}); run the score again.`);
+      console.log(`YouTube reading ${readings.length+1}, attempt ${attempt} was not steady (${reading.note}); measuring again.`);
+    }
+  } catch(error) {
+    if(!/net::ERR_|Timeout/.test(String(error)))throw error;
+    unreachable=String(error).match(/net::ERR_[A-Z_]+|Timeout \d+ms exceeded/)?.[0]??'unreachable';
+  }
+}
+await readYoutube();
 const motes=await cpuOf(`${base}${cpuPage}`,listen);
 // Both music styles must stay inside the gate; synthwave is chosen the way a listener's saved preference would.
 const synthwave=await cpuOf(`${base}${cpuPage}`,async page=>{
   await page.evaluate(()=>localStorage.setItem('motes-listening',JSON.stringify({style:'synthwave'})));await page.reload();await listen(page);
 });
+await readYoutube();
 // Headphones place Neon rain's scene sounds through HRTF panners, the costliest way to listen.
 const headphones=await cpuOf(`${base}${cpuPage}`,async page=>{
   await page.evaluate(()=>localStorage.setItem('motes-listening',JSON.stringify({space:'headphones'})));await page.reload();await listen(page);
@@ -98,35 +134,13 @@ const headphones=await cpuOf(`${base}${cpuPage}`,async page=>{
 const wide=await cpuOf(`${base}${cpuPage}${evening?'':'&debug'}`,async page=>{
   await listen(page);await page.waitForFunction(()=>window.__motes.rendering.paintingWidth===3840,null,{timeout:60000});
 },{viewport:{width:2560,height:1440}});
-const referenceFile='captures/score-reference.json',machine=`${os.cpus()[0]?.model.trim()} · ${os.platform()} · Chrome ${motes.browser.split('.')[0]}`;
-let reference=existsSync(referenceFile)?JSON.parse(readFileSync(referenceFile,'utf8')):undefined;
-const fresh=reference&&reference.machine===machine&&reference.youtube?.cleanWindows>=3&&Date.now()-Date.parse(reference.measuredAt)<14*86400000;
-// The reference must be the stream itself: ads cost more and would flatter Motes, so
-// only windows where the stream played from start to end count.
-const streaming=state=>/^playing \d+p$/.test(state),steady=youtube=>youtube.cleanWindows>=3;
-// A machine that can't reach YouTube (offline, or a sandbox that blocks it) still measures every other gate;
-// G2 then reports Motes' own CPU and stays unmeasured rather than guessing a reference.
-let unreachable;
-if(!fresh||args.has('--refresh-reference')) for(let attempt=1;;attempt++) try {
-  // Lofi Girl's 24/7 stream: the tab Motes is meant to replace.
-  const youtube=await cpuOf('https://www.youtube.com/watch?v=rFZHOHl-L8A',async page=>{
-    try{await page.locator('button:has-text("Accept all")').first().click({timeout:10000});}catch{/* No consent prompt in this region. */}
-    await page.waitForSelector('video',{timeout:30000});
-    const playing=()=>page.evaluate(()=>{const v=document.querySelector('video');return !!v&&!v.paused;});
-    // Ask the video to play rather than pressing the player's toggle, which would pause it.
-    for(let attempt=0;attempt<8&&!await playing();attempt++) {
-      await page.evaluate(()=>document.querySelector('video')?.play().catch(()=>{}));
-      await page.waitForTimeout(2500);
-    }
-    return ()=>page.evaluate(()=>{const v=document.querySelector('video');return v?`${v.paused?'paused':'playing'} ${v.videoHeight}p${document.querySelector('.ad-showing')?', ad':''}`:'no video';});
-  },{warm:30,measure:90,reference:true,keep:streaming});
-  if(steady(youtube)){reference={machine,measuredAt:new Date().toISOString(),youtube};writeFileSync(referenceFile,JSON.stringify(reference,null,2));break;}
-  if(attempt===3)throw new Error(`The YouTube reference never played steadily (${youtube.note}); run again with --refresh-reference.`);
-  console.log(`YouTube reference attempt ${attempt} was not steady (${youtube.note}); measuring again.`);
-} catch(error) {
-  if(!/net::ERR_|Timeout/.test(String(error)))throw error;
-  unreachable=String(error).match(/net::ERR_[A-Z_]+|Timeout \d+ms exceeded/)?.[0]??'unreachable';reference=fresh?reference:undefined;break;
-}
+await readYoutube();
+const machine=`${os.cpus()[0]?.model.trim()} · ${os.platform()} · Chrome ${motes.browser.split('.')[0]}`;
+const cleanWindows=readings.reduce((sum,reading)=>sum+reading.cleanWindows,0);
+const reference=unreachable?undefined:{measuredAt:new Date().toISOString(),readings,youtube:{
+  percentOfCore:Math.round(10*readings.reduce((sum,reading)=>sum+reading.percentOfCore*reading.cleanWindows,0)/cleanWindows)/10,
+  cleanWindows,note:`read ${readings.map(reading=>`${reading.percentOfCore}%`).join(', ')}`,
+}};
 const ratioOf=measured=>reference?Math.round(100*measured.percentOfCore/reference.youtube.percentOfCore)/100:NaN;
 const ratio=ratioOf(motes),synthwaveRatio=ratioOf(synthwave),wideRatio=ratioOf(wide),headphonesRatio=ratioOf(headphones);
 // --detail separates the picture's cost from the music's.

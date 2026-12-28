@@ -58,7 +58,7 @@ Online numbers move slowly and need traffic. Between releases, every change is s
 - `--detail` splits CPU between the picture and the music.
 - `--strict` exits non-zero when a gate fails.
 
-Results go to `captures/score.json`. The YouTube reference is cached per machine for 14 days, and only ad-free ten-second windows count, because ads cost more and would flatter Motes.
+Results go to `captures/score.json`. The YouTube tab is read three times, before, between and after Motes' own readings, and G2 compares with the mean; nothing is kept between runs. Only ad-free ten-second windows count, because ads cost more and would flatter Motes. (Until 28 Dec 2026 one reading was kept for 14 days. The same stream then read 24% and 35% of a core minutes apart, so a gate could pass or fail on which one it kept.)
 
 ### Gates
 
