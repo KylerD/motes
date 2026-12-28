@@ -1,7 +1,7 @@
 import type {Mood} from './composer';
-import {SOUND_MAPS,pathAt,type Arc,type Bed,type Mover,type Position,type SoundMap} from './ambience-maps';
-import {fadeSynthesisedBed,holdParameter,startAmbience,type SoundGraph} from './sound';
-import {BED_SWAP,bedSegment,bedSegmentAt,createSession,eventSpotsBetween,eventStrength,spotsBetween,type BedSegment,type SessionEvent} from '../session/session';
+import {SOUND_MAPS,pathAt,type Arc,type Bed,type Mover,type Position,type SoundMap,type Spots} from './ambience-maps';
+import {fadeSynthesisedBed,holdParameter,lowpass,startAmbience,stopSource,type SoundGraph} from './sound';
+import {bedSegment,bedSegmentAt,createSession,eventSpotsBetween,eventStrength,spotsBetween,type BedSegment,type SessionEvent} from '../session/session';
 import {sceneLightAt} from '../scenes/scene-light';
 import type {Season} from '../scenes/edition';
 
@@ -25,11 +25,11 @@ export function placeAt(position:Position,space:ListeningSpace) {
   return {x:r*Math.cos(elevation)*Math.sin(azimuth),y:r*Math.sin(elevation),z:-r*Math.cos(elevation)*Math.cos(azimuth)};
 }
 /** The arc value a sound follows; after the hour every arc holds its evening. */
-export function arcAt(mood:Mood,arc:Arc,seconds:number):number {
-  const value=(sceneLightAt(mood,seconds) as unknown as Record<string,unknown>)[arc];
-  return typeof value==='number'&&Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
-}
-const mixAt=(shape:{arrival:number;evening:number},value:number)=>shape.arrival+(shape.evening-shape.arrival)*value;
+export const arcAt=(mood:Mood,arc:Arc,seconds:number):number=>sceneLightAt(mood,seconds)[arc];
+const between=(arrival:number,evening:number,arc:number)=>arrival+(evening-arrival)*arc;
+/** A sound's level, and its low-pass if it has one, when its arc has come this far. */
+const levelAt=(sound:Bed|Spots,arc:number)=>between(sound.arrival,sound.evening,arc);
+const cutoffAt=({lowpass}:Bed|Spots,arc:number)=>lowpass&&between(lowpass[0],lowpass[1],arc);
 /** Each recording once, though several families may play it (the coast's gulls call alone and with the birds). */
 const filesOf=(map:SoundMap)=>[...new Set([...map.beds,...map.spots,...map.movers??[],...map.calls??[]].map(sound=>sound.file))];
 /** One short sound to play: from slot `offset` of `file`, at a level and place worked out from the plan. */
@@ -37,13 +37,12 @@ interface Shot {time:number;file:string;offset:number;slot:number;detune:number;
 
 interface BedVoice {bed:Bed;buffer:AudioBuffer;loop:[start:number,end:number];level:GainNode;filter?:BiquadFilterNode;panner?:PannerNode;next:number;value:number}
 interface Panner {node:PannerNode;until:number}
-interface MoverVoice {mover:Mover;event:SessionEvent;start:number;gain:GainNode;panner:PannerNode}
 interface Place {
   mood:Mood;seed:number;map:SoundMap;buffers:Map<string,AudioBuffer>;output:GainNode;beds:BedVoice[];pool:Panner[];
   /** Audio time at which this place's listening began: audio time = origin + listening seconds. */
   origin:number;spotsThrough:number;spots:boolean;sources:Set<AudioScheduledSourceNode>;nodes:AudioNode[];
-  /** The edition's planned events, those moving now, and those already begun (an event never starts twice). */
-  events:readonly SessionEvent[];movers:Map<number,MoverVoice>;moved:Set<number>;
+  /** The edition's planned events, and by their index those moving now and those already begun (an event never starts twice). */
+  events:readonly SessionEvent[];moving:Set<number>;moved:Set<number>;
   /** When the place is freed once released; a pause during a handover brings it forward. */
   freeAt?:number;timer?:ReturnType<typeof setTimeout>;
 }
@@ -68,16 +67,19 @@ export class SceneSounds {
 
   get state():SceneSoundState {
     const mood=this.current?.mood;
-    if(!mood||!SOUND_MAPS[mood])return 'synthesised';
+    if(!mood)return 'synthesised';
     if(this.failed.has(mood))return 'failed';
     return this.graph.scenes.has(mood)?'recorded':'loading';
   }
   get diagnostics() {
-    const places=[...(this.place?[this.place]:[]),...this.leaving];
+    const {places}=this;
     return {state:this.state,places:places.length,sources:places.reduce((sum,place)=>sum+place.sources.size,0),
-      panners:this.panners(),movers:places.reduce((sum,place)=>sum+place.movers.size,0),
+      panners:this.panners(),movers:places.reduce((sum,place)=>sum+place.moving.size,0),
       started:{...this.started},decodedBytes:[...this.graph.scenes.values()].reduce((sum,buffers)=>sum+decodedSize(buffers.values()),0),decoded:[...this.graph.scenes.keys()]};
   }
+
+  /** The place playing and any still fading out. */
+  private get places():Place[] {return [...(this.place?[this.place]:[]),...this.leaving];}
 
   /** Start listening to a place at audio time `at`, `seconds` into its listening time. Recordings load the first
    * time a place is played; until they arrive (or if they fail) its synthesised bed plays. */
@@ -88,7 +90,7 @@ export class SceneSounds {
     for(const other of [...this.graph.scenes.keys()])if(other!==mood&&![...this.leaving].some(place=>place.mood===other))this.graph.scenes.delete(other);
     if(this.graph.scenes.has(mood)){fadeSynthesisedBed(this.graph,at,RESUME);this.arrive(at,seconds,RESUME);return;}
     startAmbience(this.graph,mood,at);
-    if(SOUND_MAPS[mood]&&!this.failed.has(mood))void this.load(mood);
+    if(!this.failed.has(mood))void this.load(mood);
   }
 
   /** Move to another place now: the old one fades out while its song finishes, the new one starts at once. */
@@ -109,42 +111,33 @@ export class SceneSounds {
   schedule(now:number,horizon:number):void {
     const place=this.place;
     if(!place||!this.running)return;
-    const seconds=Math.max(0,now-place.origin),through=horizon-place.origin;
-    for(const voice of place.beds) {
-      const value=arcAt(place.mood,voice.bed.arc,seconds),level=mixAt(voice.bed,value);
-      if(Math.abs(level-voice.value)>.004) {
-        voice.value=level;voice.level.gain.setTargetAtTime(level,now,2);
-        if(voice.filter&&voice.bed.lowpass)voice.filter.frequency.setTargetAtTime(mixAt({arrival:voice.bed.lowpass[0],evening:voice.bed.lowpass[1]},value),now,2);
-      }
-      for(let segment=bedSegment(place.seed,voice.bed.name,voice.next);place.origin+segment.start-CROSSFADE/2<=horizon;segment=bedSegment(place.seed,voice.bed.name,++voice.next))
-        this.segment(place,voice,segment,place.origin+segment.start-CROSSFADE/2,CROSSFADE,0);
-    }
+    for(const voice of place.beds)this.scheduleBed(place,voice,now,horizon);
     // Spots and events stay out of clips.
     if(!place.spots)return;
+    this.scheduleMovers(place,now,horizon);
+    const from=place.spotsThrough,through=horizon-place.origin;
+    if(through<=from)return;
+    place.spotsThrough=through;
+    const shots=[...spotShots(place,from,through),...callShots(place,from,through)].sort((a,b)=>a.time-b.time);
+    for(const shot of shots)this.spot(place,shot,now);
+  }
+
+  private scheduleBed(place:Place,voice:BedVoice,now:number,horizon:number) {
+    const {bed}=voice,arc=arcAt(place.mood,bed.arc,Math.max(0,now-place.origin)),level=levelAt(bed,arc),cutoff=cutoffAt(bed,arc);
+    if(Math.abs(level-voice.value)>.004) {
+      voice.value=level;voice.level.gain.setTargetAtTime(level,now,2);
+      if(voice.filter&&cutoff!==undefined)voice.filter.frequency.setTargetAtTime(cutoff,now,2);
+    }
+    for(let segment=bedSegment(place.seed,bed.name,voice.next);place.origin+segment.start-CROSSFADE/2<=horizon;segment=bedSegment(place.seed,bed.name,++voice.next))
+      this.segment(place,voice,segment,place.origin+segment.start-CROSSFADE/2,CROSSFADE,0);
+  }
+
+  private scheduleMovers(place:Place,now:number,horizon:number) {
     for(const mover of place.map.movers??[])place.events.forEach((event,index)=>{
       if(event.kind!==mover.kind||place.moved.has(index))return;
       const start=place.origin+event.start,end=start+event.duration;
       if(end>now+.5&&start<=horizon)this.mover(place,mover,event,index,Math.max(start,now+.02));
     });
-    if(through<=place.spotsThrough)return;
-    const shots:Shot[]=place.map.spots.flatMap(family=>spotsBetween(place.seed,{...family,places:1+(family.elsewhere?.length??0)},place.spotsThrough,through).map(spot=>{
-      const value=arcAt(place.mood,family.arc,spot.time),at=[family.position,...family.elsewhere??[]][spot.place];
-      return {time:spot.time,file:family.file,offset:spot.variant*family.slot,slot:family.slot,detune:spot.detune,level:mixAt(family,value)*spot.gain,
-        lowpass:family.lowpass&&mixAt({arrival:family.lowpass[0],evening:family.lowpass[1]},value),
-        position:{azimuth:at.azimuth+spot.azimuth,elevation:at.elevation+spot.elevation,distance:at.distance}};
-    }));
-    // Calls belong to their event: they sound along its path, as strongly as it shows.
-    for(const family of place.map.calls??[])place.events.forEach((event,index)=>{
-      if(event.kind!==family.kind)return;
-      for(const spot of eventSpotsBetween(place.seed,family,event,index,place.spotsThrough,through)) {
-        const {position,level}=pathAt(family.path,spot.progress);
-        shots.push({time:spot.time,file:family.file,offset:spot.variant*family.slot,slot:family.slot,detune:spot.detune,lowpass:family.lowpass,
-          level:family.level*level*eventStrength(spot.progress)*spot.gain,
-          position:{azimuth:position.azimuth+spot.azimuth,elevation:position.elevation+spot.elevation,distance:position.distance}});
-      }
-    });
-    place.spotsThrough=through;
-    for(const shot of shots.sort((a,b)=>a.time-b.time))this.spot(place,shot,now);
   }
 
   /** A panner clicks if its model changes under a sound, so the place is built again in the new space, at the same
@@ -170,7 +163,6 @@ export class SceneSounds {
   /** Recordings for offline renders and clips: fetched (or reused) and decoded before anything plays. */
   async prepare(mood:Mood,seed:number):Promise<boolean> {
     this.current={mood,seed,season:this.current?.season,spots:this.current?.spots??true,beds:this.current?.beds??true};
-    if(!SOUND_MAPS[mood])return false;
     await this.load(mood);
     return this.graph.scenes.has(mood);
   }
@@ -186,7 +178,7 @@ export class SceneSounds {
   private load(mood:Mood):Promise<void> {
     if(this.loading?.mood===mood)return this.loading.promise;
     this.loading?.abort.abort();
-    const map=SOUND_MAPS[mood]!,abort=new AbortController(),context=this.graph.context,files=filesOf(map);
+    const map=SOUND_MAPS[mood],abort=new AbortController(),context=this.graph.context,files=filesOf(map);
     let promise:Promise<void>|undefined=undefined;
     promise=(async()=>{
       try {
@@ -223,19 +215,19 @@ export class SceneSounds {
 
   /** Build the place's graph and begin its beds and spots from the plan at listening time `seconds`. */
   private arrive(at:number,seconds:number,fade:number) {
-    const current=this.current!,map=SOUND_MAPS[current.mood]!,buffers=this.graph.scenes.get(current.mood)!,context=this.graph.context;
+    const current=this.current!,map=SOUND_MAPS[current.mood],buffers=this.graph.scenes.get(current.mood)!,context=this.graph.context;
     const nodes:AudioNode[]=[],output=context.createGain();nodes.push(output);
     output.gain.setValueAtTime(0,at);output.gain.linearRampToValueAtTime(map.trim,at+fade);output.connect(this.graph.ambience);
     // Events come from the same plan the picture draws, Halloween's included.
     const events=map.movers?.length||map.calls?.length?createSession(current.seed,current.mood,'lofi',current.season).events:[];
     const place:Place={mood:current.mood,seed:current.seed,map,buffers,output,beds:[],pool:[],origin:at-seconds,spotsThrough:seconds,
-      spots:current.spots,sources:new Set(),nodes,events,movers:new Map(),moved:new Set()};
+      spots:current.spots,sources:new Set(),nodes,events,moving:new Set(),moved:new Set()};
     // Verification can render the spots alone.
     for(const bed of current.beds?map.beds:[]) {
-      const buffer=buffers.get(bed.file)!,level=context.createGain(),value=mixAt(bed,arcAt(place.mood,bed.arc,seconds));
+      const buffer=buffers.get(bed.file)!,level=context.createGain(),arc=arcAt(place.mood,bed.arc,seconds),value=levelAt(bed,arc),cutoff=cutoffAt(bed,arc);
       level.gain.value=value;nodes.push(level);
       let tail:AudioNode=level,filter:BiquadFilterNode|undefined,node:PannerNode|undefined;
-      if(bed.lowpass){filter=context.createBiquadFilter();filter.type='lowpass';filter.frequency.value=mixAt({arrival:bed.lowpass[0],evening:bed.lowpass[1]},arcAt(place.mood,bed.arc,seconds));tail.connect(filter);tail=filter;nodes.push(filter);}
+      if(cutoff!==undefined){filter=lowpass(context,cutoff);tail.connect(filter);tail=filter;nodes.push(filter);}
       if(bed.position){node=this.panner(place);this.position(node,bed.position,at);tail.connect(node);}else tail.connect(output);
       const voice:BedVoice={bed,buffer,loop:loopOf(buffer,bed),level,filter,panner:node,next:0,value};
       place.beds.push(voice);
@@ -280,7 +272,7 @@ export class SceneSounds {
     const source=context.createBufferSource(),gain=context.createGain(),nodes:AudioNode[]=[gain];
     source.buffer=buffer;source.playbackRate.value=rate;gain.gain.value=shot.level;
     source.connect(gain);let tail:AudioNode=gain;
-    if(shot.lowpass){const filter=context.createBiquadFilter();filter.type='lowpass';filter.frequency.value=shot.lowpass;tail.connect(filter);tail=filter;nodes.push(filter);}
+    if(shot.lowpass){const filter=lowpass(context,shot.lowpass);tail.connect(filter);tail=filter;nodes.push(filter);}
     tail.connect(panner.node);
     this.position(panner.node,shot.position,at);
     this.own(place,source,nodes);this.started.spots++;
@@ -290,33 +282,34 @@ export class SceneSounds {
   /** A moving event: its recording loops while the event runs, its own panner travelling the picture's path. */
   private mover(place:Place,mover:Mover,event:SessionEvent,index:number,at:number) {
     const context=this.graph.context,buffer=place.buffers.get(mover.file)!,start=place.origin+event.start,end=start+event.duration;
-    const source=context.createBufferSource(),gain=context.createGain(),panner=context.createPanner(),nodes:AudioNode[]=[gain,panner];
+    const source=context.createBufferSource(),gain=context.createGain(),panner=this.createPanner(place),nodes:AudioNode[]=[gain,panner];
     const [loopStart,loopEnd]=loopOf(buffer,{seconds:mover.seconds});
     source.buffer=buffer;source.loop=true;source.loopStart=loopStart;source.loopEnd=loopEnd;
-    panner.panningModel=this.model;panner.distanceModel='inverse';panner.refDistance=1;panner.maxDistance=10000;panner.rolloffFactor=0;
     source.connect(gain);let tail:AudioNode=gain;
-    if(mover.lowpass){const filter=context.createBiquadFilter();filter.type='lowpass';filter.frequency.value=mover.lowpass;tail.connect(filter);tail=filter;nodes.push(filter);}
-    tail.connect(panner);panner.connect(place.output);
-    const voice:MoverVoice={mover,event,start,gain,panner};
-    place.movers.set(index,voice);place.moved.add(index);
-    this.travel(voice,at,true);
-    this.own(place,source,nodes,()=>place.movers.delete(index));this.started.movers++;
+    if(mover.lowpass){const filter=lowpass(context,mover.lowpass);tail.connect(filter);tail=filter;nodes.push(filter);}
+    tail.connect(panner);
+    place.moving.add(index);place.moved.add(index);
+    this.travel(mover,event,start,at,gain.gain,panner);
+    this.own(place,source,nodes,()=>place.moving.delete(index));this.started.movers++;
     source.start(at,loopStart+((at-start)%(loopEnd-loopStart)));source.stop(end+.05);
   }
 
   /** Plot a mover's level and position from `from` to the end of its event, half a second at a time. */
-  private travel(voice:MoverVoice,from:number,level:boolean) {
-    const {mover,event,start,gain,panner}=voice,end=start+event.duration,params=panner.positionX?[panner.positionX,panner.positionY,panner.positionZ]:undefined;
-    if(params)for(const param of params){param.cancelScheduledValues(from);}
-    const at=(time:number)=>{const progress=(time-start)/event.duration,{position,level:key}=pathAt(mover.path,progress);return {xyz:placeAt(position,this.space),level:mover.level*key*eventStrength(progress)};};
-    const first=at(from);
-    if(params)params.forEach((param,i)=>param.setValueAtTime(Object.values(first.xyz)[i],from));else panner.setPosition(first.xyz.x,first.xyz.y,first.xyz.z);
+  private travel(mover:Mover,event:SessionEvent,start:number,from:number,gain:AudioParam,panner:PannerNode) {
+    const end=start+event.duration,axes=panner.positionX?[panner.positionX,panner.positionY,panner.positionZ]:[];
+    const at=(time:number)=>{
+      const progress=(time-start)/event.duration,{position,level}=pathAt(mover.path,progress),{x,y,z}=placeAt(position,this.space);
+      return {xyz:[x,y,z] as const,level:mover.level*level*eventStrength(progress)};
+    };
+    const {xyz}=at(from);
+    axes.forEach((axis,i)=>{axis.cancelScheduledValues(from);axis.setValueAtTime(xyz[i],from);});
+    if(!axes.length)panner.setPosition(...xyz);
     // Joining partway (after a pause) rises from silence rather than starting with a step.
-    if(level){gain.gain.value=0;gain.gain.setValueAtTime(0,from);}
-    for(let time=from+(level?.4:.5);time<end+.25;time+=.5) {
+    gain.value=0;gain.setValueAtTime(0,from);
+    for(let time=from+.4;time<end+.25;time+=.5) {
       const t=Math.min(time,end),point=at(t);
-      if(params)params.forEach((param,i)=>param.linearRampToValueAtTime(Object.values(point.xyz)[i],t));
-      if(level)gain.gain.linearRampToValueAtTime(point.level,t);
+      axes.forEach((axis,i)=>axis.linearRampToValueAtTime(point.xyz[i],t));
+      gain.linearRampToValueAtTime(point.level,t);
     }
   }
 
@@ -331,15 +324,19 @@ export class SceneSounds {
     source.onended=()=>{source.disconnect();for(const node of nodes)node.disconnect();place.sources.delete(source);ended?.();};
   }
 
-  private panner(place:Place):PannerNode {
+  /** A panner gives a direction only: the plan decides how loud a sound is, so distance never changes it. */
+  private createPanner(place:Place):PannerNode {
     const node=this.graph.context.createPanner();
     node.panningModel=this.model;node.distanceModel='inverse';node.refDistance=1;node.maxDistance=10000;node.rolloffFactor=0;
-    node.connect(place.output);place.nodes.push(node);return node;
+    node.connect(place.output);return node;
   }
+
+  /** A panner the place keeps until it is freed. */
+  private panner(place:Place):PannerNode {const node=this.createPanner(place);place.nodes.push(node);return node;}
 
   /** Panners held by the place playing and any still fading out. */
   private panners():number {
-    return [...(this.place?[this.place]:[]),...this.leaving].reduce((sum,place)=>sum+place.pool.length+place.beds.filter(bed=>bed.panner).length+place.movers.size,0);
+    return this.places.reduce((sum,place)=>sum+place.pool.length+place.beds.filter(bed=>bed.panner).length+place.moving.size,0);
   }
 
   private leave(place:Place,at:number) {
@@ -353,12 +350,12 @@ export class SceneSounds {
   private release(place:Place,at:number) {
     if(place.freeAt!==undefined&&place.freeAt<=at)return;
     place.freeAt=at;
-    for(const source of place.sources){try{source.stop(at);}catch{/* Already ended. */}}
+    for(const source of place.sources)stopSource(source,at);
     const context=this.graph.context,delay=Math.max(0,at-context.currentTime)*1000+80;
     const free=(disconnect:boolean)=>{
       if(place.timer!==undefined)clearTimeout(place.timer);
       if(disconnect)for(const node of place.nodes)node.disconnect();
-      place.pool.length=0;place.movers.clear();for(const voice of place.beds)voice.panner=undefined;
+      place.pool.length=0;place.moving.clear();for(const voice of place.beds)voice.panner=undefined;
       this.leaving.delete(place);
       if(this.current?.mood!==place.mood)this.graph.scenes.delete(place.mood);
     };
@@ -367,6 +364,30 @@ export class SceneSounds {
     // and its graph is released with the render.
     if(context instanceof AudioContext)place.timer=setTimeout(()=>free(true),delay);else free(false);
   }
+}
+
+/** The place's recurring spots that start within [from, through) seconds of listening. */
+function spotShots(place:Place,from:number,through:number):Shot[] {
+  return place.map.spots.flatMap(family=>{
+    const positions=[family.position,...family.elsewhere??[]];
+    return spotsBetween(place.seed,{...family,places:positions.length},from,through).map(spot=>{
+      const arc=arcAt(place.mood,family.arc,spot.time),{azimuth,elevation,distance}=positions[spot.place];
+      return {time:spot.time,file:family.file,offset:spot.variant*family.slot,slot:family.slot,detune:spot.detune,
+        level:levelAt(family,arc)*spot.gain,lowpass:cutoffAt(family,arc),
+        position:{azimuth:azimuth+spot.azimuth,elevation:elevation+spot.elevation,distance}};
+    });
+  });
+}
+
+/** Calls belong to their event: they sound along its path, as strongly as it shows. */
+function callShots(place:Place,from:number,through:number):Shot[] {
+  return (place.map.calls??[]).flatMap(family=>place.events.flatMap((event,index)=>event.kind!==family.kind?[]:
+    eventSpotsBetween(place.seed,family,event,index,from,through).map(spot=>{
+      const {position,level}=pathAt(family.path,spot.progress);
+      return {time:spot.time,file:family.file,offset:spot.variant*family.slot,slot:family.slot,detune:spot.detune,lowpass:family.lowpass,
+        level:family.level*level*eventStrength(spot.progress)*spot.gain,
+        position:{azimuth:position.azimuth+spot.azimuth,elevation:position.elevation+spot.elevation,distance:position.distance}};
+    })));
 }
 
 /** Seamless loops: the encoder folds each bed's tail into its head. Browsers that keep an MP3's encoder delay
@@ -379,5 +400,3 @@ function loopOf(buffer:AudioBuffer,bed:{seconds:number}):[number,number] {
   const start=Math.min(extra,lead/buffer.sampleRate);
   return [start,start+bed.seconds];
 }
-
-export {BED_SWAP};

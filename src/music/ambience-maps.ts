@@ -128,4 +128,4 @@ const coast:SoundMap={
   calls:[{kind:'birds',name:'gull-calls',file:'gulls',variants:6,slot:2.2,period:3,chance:.55,spread:8,level:.8,path:[[0,across(.37),20,50,.8],[.5,across(.585),22,45,1],[1,across(.8),20,50,.8]]}],
 };
 
-export const SOUND_MAPS:Partial<Record<Mood,SoundMap>>={rain,snow,meadow,coast};
+export const SOUND_MAPS:Record<Mood,SoundMap>={rain,snow,meadow,coast};
