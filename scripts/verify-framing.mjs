@@ -40,9 +40,10 @@ const sheet=async(file,tiles,columns)=>{
 };
 
 try {
-  const narrow=await browser.newContext(phone),hour=[],starts={},ends={};
-  for(const [scene,name] of Object.entries(places)) {
-    const page=await open(narrow,scene);
+  // The places run side by side: most of each journey is spent waiting for its words to step back.
+  const narrow=await browser.newContext(phone),starts={},ends={};
+  const hour=await Promise.all(Object.entries(places).map(async([scene,name])=>{
+    const page=await open(narrow,scene),tiles=[];
     starts[scene]=await anchor(page);
     const before=scene==='snow'?await page.screenshot():undefined;
     assert.deepEqual(await shown(page,'.scene-caption'),{opacity:1,visibility:'visible'},'the caption is there before Listen');
@@ -59,7 +60,7 @@ try {
     const journey=[];
     for(const minute of minutes) {
       await at(page,minute*60);journey.push(await anchor(page));
-      hour.push({label:`${name} · minute ${minute} · frame at ${journey.at(-1).toFixed(2)}`,image:await page.screenshot()});
+      tiles.push({label:`${name} · minute ${minute} · frame at ${journey.at(-1).toFixed(2)}`,image:await page.screenshot()});
     }
     ends[scene]=journey.at(-1);
     assert.equal(journey[0],starts[scene],`${scene} is at its start at minute 0`);
@@ -87,9 +88,9 @@ try {
     assert.equal(await page.locator('#track-title').getAttribute('title'),title);assert.equal(await page.locator('#track-title').textContent(),title);
     assert.equal(await page.locator('#track-name').textContent(),title.split(' · ')[0]);
     assert.ok((await page.locator('#track-variation').boundingBox()).width<=1,'the variation is not shown on a phone');
-    await page.close();
-  }
-  await sheet('phone-hour.jpg',hour,minutes.length);
+    await page.close();return tiles;
+  }));
+  await sheet('phone-hour.jpg',hour.flat(),minutes.length);
   report.phoneJourneys={starts,ends};report.settlesWhileListening=true;report.phoneTrackName=true;
 
   // Arriving in another place starts that place's journey from its start, and its words greet the arrival.
@@ -103,7 +104,7 @@ try {
 
   // Reduced motion: no travel, the journey's start for the whole hour, and no fade.
   const calm=await browser.newContext({...phone,reducedMotion:'reduce'});
-  for(const scene of Object.keys(places)) {
+  await Promise.all(Object.keys(places).map(async scene=>{
     const page=await open(calm,scene);
     await at(page,3000);assert.equal(await anchor(page),starts[scene],`${scene} rests at its journey's start under reduced motion`);
     if(scene==='coast') {
@@ -113,11 +114,11 @@ try {
       await page.screenshot({path:`${directory}/reduced-motion-phone.png`});
     }
     await page.close();
-  }
+  }));
   await calm.close();report.reducedMotionRestsAtTheStart=true;
 
   // Wide views keep their fixed anchors through the whole hour, and show whole track titles.
-  for(const viewport of [{width:1440,height:900},{width:1280,height:800},{width:1024,height:1024}]) {
+  await Promise.all([{width:1440,height:900},{width:1280,height:800},{width:1024,height:1024}].map(async viewport=>{
     const wide=await browser.newContext({viewport});
     for(const scene of Object.keys(places)) {
       const page=await open(wide,scene);
@@ -126,7 +127,7 @@ try {
       await page.close();
     }
     await wide.close();
-  }report.wideViewsUnchanged=true;
+  }));report.wideViewsUnchanged=true;
   // A portrait tablet shows less than half the painting, so it travels too.
   const tablet=await browser.newContext({viewport:{width:768,height:1024}}),portrait=await open(tablet,'snow');
   assert.equal(await anchor(portrait),starts.snow);await at(portrait,3000);assert.equal(await anchor(portrait),ends.snow);
