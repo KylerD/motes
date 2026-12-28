@@ -8,24 +8,12 @@ const browserDeclines=(navigator as Navigator & {globalPrivacyControl?:boolean})
 
 /** This week's listening record (see listening.ts), kept only while counting is on. */
 export const WEEK_KEY='motes-week';
-/** The listener's "stop counting" choice, still honoured in browsers that made it. Remembering it is all it stores. */
+/** The listener's "stop counting" choice, still honoured in browsers that made it on How Motes is made,
+ * a page removed in December 2026. Nothing sets it now. */
 const OPT_OUT_KEY='motes-counting';
-const readOptOut=()=>{try{return localStorage.getItem(OPT_OUT_KEY)==='off';}catch{return false;}};
-let optedOut=readOptOut();
-// A choice made in another tab applies here at once, so an open radio stops counting too.
-addEventListener('storage',event=>{if(event.key===OPT_OUT_KEY||event.key===null)optedOut=readOptOut();});
+const optedOut=(()=>{try{return localStorage.getItem(OPT_OUT_KEY)==='off';}catch{return false;}})();
 
 export const measuring=():boolean=>configured&&!browserDeclines&&!optedOut;
-export const counting=():'on'|'off'|'declined'=>browserDeclines?'declined':optedOut?'off':'on';
-
-/** Turning counting off forgets the week record; turning it on starts as a new browser. */
-export function setCounting(on:boolean):void {
-  optedOut=!on;
-  try {
-    if(on)localStorage.removeItem(OPT_OUT_KEY);
-    else{localStorage.setItem(OPT_OUT_KEY,'off');localStorage.removeItem(WEEK_KEY);}
-  } catch { /* Without storage the choice holds for this page only. */ }
-}
 
 export function track(event:string,properties:Record<string,string|number|boolean|undefined>={}):void {
   if(!measuring())return;
