@@ -15,7 +15,7 @@ export const decodedSize=(buffers:Iterable<AudioBuffer>)=>[...buffers].reduce((s
 export const PANNER_BUDGET=8,SPOT_PANNERS=4;
 /** Beds crossfade over CROSSFADE seconds; recordings arrive over ARRIVE; a place left behind fades over LEAVE. */
 const CROSSFADE=4,ARRIVE=2,RESUME=.6,LEAVE=.6;
-const base=()=>(import.meta as ImportMeta&{env:{BASE_URL:string}}).env.BASE_URL+'audio/ambience/';
+const base=()=>import.meta.env.BASE_URL+'audio/ambience/';
 const curve=(shape:(t:number)=>number,level:number)=>Float32Array.from({length:64},(_,i)=>shape(i/63)*level);
 const rise=(t:number)=>Math.sin(t*Math.PI/2),fall=(t:number)=>Math.cos(t*Math.PI/2);
 

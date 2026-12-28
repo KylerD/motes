@@ -7,11 +7,12 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "tsc -p tsconfig.tests.json && vitest run",
     "score": "node scripts/score.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
+    "@types/node": "^22.20.8",
     "playwright": "^1.58.2",
     "sharp": "^0.35.5",
     "typescript": "^5.9.3",

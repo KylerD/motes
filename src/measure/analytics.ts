@@ -2,8 +2,7 @@
  * daily, salted visitor hash on its servers and nothing identifying is stored or sent.
  * Inert unless both build variables are set and the page is served over HTTPS, so local
  * dev servers and score runs send nothing; silent when the browser or listener declines. */
-const env=(import.meta as ImportMeta & {env:Record<string,string|undefined>}).env;
-const key=env.VITE_POSTHOG_KEY,host=env.VITE_POSTHOG_HOST?.replace(/\/$/,'');
+const key=import.meta.env.VITE_POSTHOG_KEY,host=import.meta.env.VITE_POSTHOG_HOST?.replace(/\/$/,'');
 const configured=!!key&&!!host&&location.protocol==='https:';
 const browserDeclines=(navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl===true||navigator.doNotTrack==='1';
 

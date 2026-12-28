@@ -31,7 +31,7 @@ export interface SoundGraph {
 }
 
 export async function loadPiano(context: BaseAudioContext, signal?: AbortSignal): Promise<PianoBank> {
-  const base = (import.meta as ImportMeta & {env:{BASE_URL:string}}).env.BASE_URL + 'audio/piano/';
+  const base = import.meta.env.BASE_URL + 'audio/piano/';
   const entries = await Promise.all(sampleNotes.map(async note => {
     const response = await fetch(`${base}${note}.mp3`, {signal});
     if (!response.ok) throw new Error(`The piano could not load (${response.status}). Please try again.`);
