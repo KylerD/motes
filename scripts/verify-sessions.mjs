@@ -69,7 +69,7 @@ try{
     const fallback=await browser.newPage();
     fallback.on('pageerror',error=>errors.push(error.message));
     await fallback.route(`**/${file}.*`,route=>route.abort());
-    await fallback.goto(`${base}/?debug&scene=${scene}`);
+    await fallback.goto(`${base}/?debug&day=2026-09-18&scene=${scene}`);
     await fallback.waitForFunction(()=>window.__motes?.ready&&window.__motes.rendering.lightingFailed);
     assert.equal(await fallback.locator('#retry-art').isVisible(),true);
     // An unavailable evening remains local to its place, including on a revisit.
@@ -109,7 +109,7 @@ try{
   // that place's lighting over the current scene.
   const delayed=await browser.newPage();let releaseEvening;
   await delayed.route('**/last-light-station-night.avif',route=>{releaseEvening=()=>route.continue();});
-  await delayed.goto(`${base}/?debug&scene=snow`,{waitUntil:'domcontentloaded'});
+  await delayed.goto(`${base}/?debug&day=2026-09-18&scene=snow`,{waitUntil:'domcontentloaded'});
   await delayed.waitForFunction(()=>window.__motes?.ready);
   await delayed.evaluate(()=>window.__motes.visit('2026-09-18','coast'));
   await delayed.waitForFunction(()=>window.__motes.rendering.lightingReady);
