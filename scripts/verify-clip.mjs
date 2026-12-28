@@ -1,14 +1,13 @@
 // Clips: a valid 15 s vertical H.264/AAC MP4 for every place, reaching evening, with healthy sound.
 // Installed Chrome carries the H.264 and AAC encoders that open-source Chromium builds leave out.
-import {createServer} from 'vite';
+import {startDevServer} from './dev-server.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {clipFromPage,inspectClip} from './clip-tools.mjs';
 
-const day='2026-09-17',server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});
-await server.listen();
-const base=server.resolvedUrls.local[0].replace(/\/$/,'');
+const day='2026-09-17',server=await startDevServer();
+const base=server.url;
 const browser=await chromium.launch({channel:'chrome',args:['--autoplay-policy=no-user-gesture-required','--mute-audio']});
 const errors=[],report={clips:{}};
 mkdirSync('captures/clips',{recursive:true});

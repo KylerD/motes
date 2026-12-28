@@ -1,16 +1,15 @@
-import { createServer } from 'vite';
+import {startDevServer} from './dev-server.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
-await server.listen();
+const server = await startDevServer();
 const browser = await chromium.launch({ channel: 'chromium' });
 const results = [];
 try {
   const page = await browser.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.url);
   await page.evaluate(async () => { const { RadioAudio } = await import('/src/music/audio.ts'); window.radio = new RadioAudio(20260928, 'rain'); });
   assert.equal(await page.evaluate(() => typeof window.radio.setStyle), 'function', 'A real style selector must change the composer.');
   let failedPiano = true, pianoRequests = 0;

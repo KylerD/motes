@@ -1,14 +1,13 @@
 import { chromium } from 'playwright';
-import { createServer } from 'vite';
+import {startDevServer} from './dev-server.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
-await server.listen();
+const server = await startDevServer();
 const browser = await chromium.launch({ channel: 'chromium' });
 try {
   const page = await browser.newPage();
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.url);
   const report = await page.evaluate(async () => {
     const { createGraph, scheduleNote, stopVoices, disposeGraph } = await import('/src/music/sound.ts');
     const { createSession, composeSessionTrack } = await import('/src/session/session.ts');

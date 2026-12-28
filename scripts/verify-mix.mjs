@@ -1,4 +1,4 @@
-import { createServer } from 'vite';
+import {startDevServer} from './dev-server.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -8,12 +8,11 @@ const only=['rain','meadow','snow','coast'].includes(process.argv[3])?[process.a
 
 // Measure each instrumental colour, including the quieter late-session tracks.
 // This catches a loud continuous texture even when the combined mix never clips.
-const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error',plugins:[{name:'mix-test',configureServer(server){server.middlewares.use('/__mix_test',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Mix balance checks</title>');});}}]});
-await server.listen();
+const server=await startDevServer({blank:'Mix balance checks'});
 const browser=await chromium.launch({channel:'chromium'});
 try {
   const page=await browser.newPage();
-  await page.goto(server.resolvedUrls.local[0]+'__mix_test');
+  await page.goto(server.blankUrl);
   const report=await page.evaluate(async({style,only})=>{
     const {DEFAULT_MIX,createGraph,loadPiano,scheduleNote,setSoundMode,startAmbience,disposeGraph}=await import('/src/music/sound.ts');
     const {SceneSounds}=await import('/src/music/ambience.ts');

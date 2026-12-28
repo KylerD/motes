@@ -10,13 +10,14 @@
 //   npm run score -- --evening            measure CPU with the scene held at its settled evening (minute 50)
 //
 // Results print as a table and are written to captures/score.json.
-import {createServer,preview} from 'vite';
+import {preview} from 'vite';
 import {chromium} from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import sharp from 'sharp';
 import {spawn,spawnSync} from 'node:child_process';
 import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import os from 'node:os';
+import {startDevServer} from './dev-server.mjs';
 
 const args=new Set(process.argv.slice(2)),headless=args.has('--headless');
 // The CPU gate measures one fixed day unless --day names another, such as a seasonal edition's.
@@ -31,15 +32,14 @@ const runAsync=(command,commandArgs,env)=>new Promise(resolve=>spawn(command,com
 mkdirSync('captures',{recursive:true});
 
 // G1 Correctness: tests and a production build always; the browser suite with --full.
-const tested=run('npx',['vitest','run','--reporter=dot']),built=run('npm',['run','build']);
+const tested=run('npm',['test','--','--reporter=dot']),built=run('npm',['run','build']);
 if(!built){gate('G1','Correctness',false,'the production build failed');process.exit(1);}
 const suite={correctness:['verify-scenes.mjs','verify-sessions.mjs','verify-ios-audio.mjs','verify-small-window.mjs','verify-framing.mjs'],audio:['verify-music.mjs','verify-ambience.mjs','verify-mix.mjs','verify-mix.mjs synthwave','verify-synthwave.mjs','verify-synthwave-sound.mjs'],sharing:['verify-clip.mjs']};
 const passed={correctness:[],audio:[],sharing:[]},failed={correctness:[],audio:[],sharing:[]};
 if(args.has('--full')) {
-  const dev=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await dev.listen();
-  const url=dev.resolvedUrls.local[0].replace(/\/$/,'');
+  const dev=await startDevServer();
   for(const [kind,scripts] of Object.entries(suite))for(const script of scripts)
-    (await runAsync('node',[`scripts/${script}`],{MOTES_URL:url})?passed:failed)[kind].push(script);
+    (await runAsync('node',[`scripts/${script}`],{MOTES_URL:dev.url})?passed:failed)[kind].push(script);
   await dev.close();
 }
 const full=args.has('--full');

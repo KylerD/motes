@@ -1,17 +1,16 @@
-import { createServer } from 'vite';
+import {startDevServer} from './dev-server.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync,writeFileSync } from 'node:fs';
 
-const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error',plugins:[{name:'music-test',configureServer(server){server.middlewares.use('/__music_test',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Music lifecycle checks</title><button id="play">Play</button>');});}}]});
-await server.listen();
+const server=await startDevServer({blank:'Music lifecycle checks',body:'<button id="play">Play</button>'});
 const browser=await chromium.launch({channel:'chromium'}),results=[];
 try {
   const page=await browser.newPage(),errors=[];
   // Exercise the Firefox-compatible path throughout every lifecycle check.
   await page.addInitScript(()=>{AudioParam.prototype.cancelAndHoldAtTime=undefined;});
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto(server.resolvedUrls.local[0]+'__music_test');
+  await page.goto(server.blankUrl);
   await page.evaluate(async()=>{
     const {RadioAudio}=await import('/src/music/audio.ts');
     window.radio=new RadioAudio(20260917,'rain');

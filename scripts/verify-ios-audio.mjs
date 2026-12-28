@@ -1,11 +1,10 @@
 import { chromium } from 'playwright';
-import { createServer } from 'vite';
+import {startDevServer} from './dev-server.mjs';
 import assert from 'node:assert/strict';
 
 // Desktop automation cannot exercise an iPhone's physical Silent Mode. Verify
 // the documented WebKit playback-session contract and feature-detection paths.
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
-await server.listen();
+const server = await startDevServer();
 const browser = await chromium.launch({ channel: 'chromium', args: ['--autoplay-policy=user-gesture-required'] });
 try {
   for (const support of ['supported', 'missing', 'rejects']) {
@@ -28,7 +27,7 @@ try {
         resume() { window.audioStartup.push(`resume:${type}`); return super.resume(); }
       };
     }, support);
-    await page.goto(server.resolvedUrls.local[0]);
+    await page.goto(server.url);
     assert.deepEqual(await page.evaluate(() => window.audioStartup), [], 'Loading the page must not claim music playback before Listen.');
     await page.click('#mix-toggle');
     await page.selectOption('#music-style', 'synthwave');

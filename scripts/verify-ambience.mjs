@@ -1,13 +1,12 @@
 // Scene sounds (src/music/ambience.ts): nothing before Listen, the synthesised bed until recordings arrive, failure and
 // Retry, stale loads, the memory cap, seamless swaps and loops, hidden tabs, after hours and Listening on.
-import { createServer } from 'vite';
+import {startDevServer} from './dev-server.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error',plugins:[{name:'ambience-test',configureServer(server){server.middlewares.use('/__ambience_test',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Scene sound checks</title><link rel="icon" href="data:,"><button id="play">Play</button>');});}}]});
-await server.listen();
-const origin=server.resolvedUrls.local[0].replace(/\/$/,'');
+const server=await startDevServer({blank:'Scene sound checks',body:'<button id="play">Play</button>'});
+const origin=server.url;
 const browser=await chromium.launch({channel:'chromium'}),results=[];
 const CAP=32*1024*1024;
 try {
@@ -34,7 +33,7 @@ try {
 
   const page=await browser.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto(origin+'/__ambience_test');
+  await page.goto(server.blankUrl);
   const fresh=(seed=20260917,mood='rain')=>page.evaluate(async([seed,mood])=>{
     window.radio?.dispose();
     const {RadioAudio}=await import('/src/music/audio.ts');window.radio=new RadioAudio(seed,mood);
